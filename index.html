@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:0.875rem -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:0.875rem -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ===== index85 : Heatmap des items de référence (§J41) =====
    Bouton rond sous le carnet d'erreurs (.st-btn.hm-btn) ; il ouvre une feuille de verre (.hm-panel) qui sort du bouton
    (iPad/Mac : la feuille grandit depuis le bouton ; téléphone : feuille du bas qu'on peut faire glisser vers le bas).
@@ -112,13 +112,85 @@
     §C2  grand bloc de style : tout le reste du CSS, en couches successives
     §H1  écran de connexion          (main#auth)
     §H2  application                 (div#app : en-tête, bandeau, onglets, 3 vues)
-    §H3  fenêtres et panneaux        (heure, réglages, méthode des J, confirmations, to-do…)
+    §H3  fenêtres et panneaux        (heure, réglages, méthode des J, confirmations, to-do…) ; la page Partiels (#pt-page) est créée par le JS (§J44)
     §H4  scripts : configuration Supabase, bibliothèque supabase-js, puis
          §J0 (thème) et le script principal §J1 à §J36
   Le détail du JavaScript est dans « SOMMAIRE DU JAVASCRIPT », en tête du script principal.
   Pour aller à une section : chercher son repère, par exemple « §J17 ».
 
   JOURNAL DES VERSIONS (le plus récent en haut)
+    index151 : MODE PARTIELS, GLISSER-DÉPOSER + NIVEAU (demandes de Sam, 23 novembre). Base = index150. (1) la bande « Planning par blocs » se réordonne
+              au glisser-déposer (souris, doigt, stylet) : le bloc suit le pointeur, les autres s'écartent en direct, le bloc se pose dans sa case, les
+              cartes du dessous suivent (FLIP), toast « Annuler » ; Échap ou geste interrompu = ordre d'avant, rien d'écrit ; clavier : Maj + flèche gauche
+              / droite sur un bloc ; le clic qui suit un glissement est avalé ; ptLive ne réécrit pas la bande pendant un glissement ; ptReorder passe
+              maintenant par ptMoveTo ; (2) « quand je valide un cours à fond en bien compris, il passe automatiquement en survolé » : ptAuto ne bascule
+              plus en Survol un item dont le dernier tour « Bien compris » date d'APRÈS state.jm.pt.since (seuls les tours d'avant le mode Partiels
+              comptent comme « déjà appris »). Rien n'est stocké en plus : le niveau reste déduit des tours, « Annuler » le remet donc tout seul.
+              (3) « j'aime pas l'animation, on la change » : l'ouverture / fermeture de la page Partiels n'est plus un iris circulaire mais un fondu doux
+              (opacité + léger zoom, 300 ms / 200 ms) ; (4) « on change l'emplacement du bouton » : le bouton « Partiels » quitte l'en-tête (le
+              réglage .topr du téléphone qu'il imposait est retiré, l'en-tête redevient celui d'index148) et devient une carte en haut du
+              Tableau de bord (.pt-dc, ptDashHTML appelée par todayHTML : J-xx, verdict, jauge du jour ; avant la configuration, « Préparer mes
+              partiels ») ; ptBtnRefresh la remet à jour sur place ; entrée « Mode Partiels » ajoutée à la palette ⌘K (ckIndex) ;
+              (5) correction du glisser-déposer au doigt : le navigateur capte d'abord le pointeur sur l'élément touché, sa libération ne doit pas
+              annuler le glissement (lostpointercapture ne compte que si la cible est la bande).
+    index150 : MODE PARTIELS, VALIDATION (demande de Sam, 23 novembre : « oublie le + du survol », « valider les items quand on les a faits et
+              qu'ils se mettent tout seul dans le planning »). Base = index149. (1) la marque « + » des survols disparaît : ptMarkHTML, ptSyncMarks, le
+              crochet de rowHTML et state.jm.pt.sv sont supprimés (un ancien sv est ignoré à la lecture) ; (2) bouton « Valider » sur chaque item de
+              « À faire aujourd'hui » et du tri des items : l'item est posé, déjà validé, dans le planning d'AUJOURD'HUI (carte { k, x:1, d, a } comme
+              jm-done) ; À fond = fenêtre de ressenti (#pt-feel, mêmes boutons que #pf) puis vrai tour ; Survol = un clic, carte validée SANS tour (le
+              survol ne compte toujours pas comme un tour) ; si l'item est déjà au planning du jour, sa carte est validée (pas de doublon) ; repasser
+              sur le bouton annule (le tour ajouté est retiré) ; (3) « À faire aujourd'hui » montre ce qui est déjà validé (coché, en haut), une jauge du
+              travail fait, et « Continuer » quand l'objectif du jour est atteint ; (4) un survol est « fait » quand une carte validée du planning est
+              datée d'après state.jm.pt.since (posé à la première ouverture) ; (5) renderAll appelle ptLive : la page Partiels se remet à jour quand le
+              planning change (toast Annuler, synchro en ligne, validation faite dans le planning) ; (6) html.pt-on relève les fenêtres .cf (z-index 95)
+              au-dessus de la page Partiels. ⚠ Fragile : ptUnit dépend de ptDM (recalculée par ptPlan / ptRender / ptLive) ; ptLive ne doit jamais
+              appeler mutate ou persist (boucle).
+    index149 : MODE PARTIELS (demande de Sam : ses partiels tombent dans environ un mois, sur tous les collèges vus depuis le début de l'année).
+              Base = index148. Version A : (1) bouton « Partiels » dans l'en-tête, avec pastille J-xx ; (2) assistant : une seule date pour
+              tous les partiels (choix de Sam), jours de révision finale, capacité par jour, collèges au programme et ordre de passage ;
+              (3) tri des items d'un collège en 3 niveaux : À fond (un vrai tour) / Survol / Sauté, avec actions en lot et niveau automatique
+              calculé depuis les tours ; (4) « Survol » ne compte PAS comme un tour (choix de Sam) : on pose un petit « + » sur le numéro de
+              l'item dans la vue Items (ptMarkHTML dans rowHTML §J9), rien n'est écrit dans state.tours ; (5) vue d'ensemble : J-xx, jours de
+              travail (gardes et repos retirés, stages à 40 %), charge à tenir et verdict Tenable / Serré / Trop chargé, planning par blocs,
+              « À faire aujourd'hui », une carte par collège avec flèches d'ordre. Le planning est recalculé à chaque affichage : rien n'est
+              stocké, valider un tour le fait avancer tout seul. AUCUNE carte n'est posée dans state.plan (le planning habituel n'est pas
+              touché) : c'est le sujet de la version B (placer les vraies cartes), puis C (rattrapage, scores de QCM, export .ics).
+              Données dans state.jm.pt (ptDef / sanitizePt en §J6), module §J44 (JS) + <style id="pt-css">. Hooks : renderAll (ptBtnRefresh),
+              rowHTML (ptMarkHTML), en-tête (#pt-open). Animations : iris d'ouverture depuis le bouton (fermeture = iris à l'envers),
+              glissement latéral entre vues, FLIP des cartes et blocs au changement d'ordre, curseur de niveau qui glisse.
+              ⚠ Fragile : une page index148 ou plus ancienne restée ouverte réécrit jm sans pt (réglages de partiels perdus) ; l'annulation
+              de la méthode des J ou de l'assistant de planning restaure un instantané de state.jm entier, partiels compris ;
+              le toast passe au-dessus de la page Partiels (html.pt-on .toast{z-index:90}).
+    index148 : relecture complète et mise à niveau (demande de Sam : vérifier les fonctions, nettoyer). Base = index147
+              (version en ligne), pas index146. Aucun changement d'apparence ni de fonctionnement voulu ; corrections :
+              (1) CARNET D'ERREURS, PERTE DE DONNÉES : sanitizeNotes coupait toute note à 4000 caractères à chaque
+              chargement, y compris les erreurs enrichies (jusqu'à 400 000 car., images comprises) → une erreur longue
+              ou avec photo était tronquée au rechargement suivant puis réenregistrée tronquée en ligne. Plafonds
+              séparés NOTE_CAP / ERR_CAP (§J6). Ce qui a déjà été coupé ne revient pas tout seul (voir copies de
+              secours ou progress_history côté Supabase).
+              (2) FICHES LiSA (module mf-js, script à part) : mfFindGo appelait reducedFx() et hlUndoLast appelait
+              toast(), deux fonctions du script principal invisibles depuis ce module → la recherche dans une fiche
+              plantait au premier résultat (pas de défilement, compteur figé) et l'annulation d'un surlignage levait
+              une erreur après coup. Remplacés par reduced() et API().toast.
+              Même module : le bouton « revenir en arrière » restait grisé sur une fiche tout juste ouverte, donc
+              l'annulation du dernier surlignage (index142) n'était possible qu'après un premier saut dans la fiche ;
+              navUpdate tient maintenant compte de lastHl. Fin inatteignable de onMarkClick retirée.
+              (3) FLASHCARDS (state.flash, index128) : champ absent de SCHEMA_KEYS / SCHEMA_LAB / cleanData (donc non
+              protégé par adopt si une ancienne page réécrit la ligne sans lui) et LS_FLASH absent de leave() et de
+              l'outil « vider le cache » (les flashcards restaient sur l'appareil après déconnexion). Ajouté partout.
+              (4) SÉCURITÉ : errPlain et erwSanitize analysaient le HTML dans un <div> détaché (un onerror d'image s'y
+              exécute) ; errPlain sert aussi à lire le carnet d'un AUTRE compte dans l'espace modérateur. Analyse
+              désormais dans un document inerte (inertBody, DOMParser).
+              (5) Changement de jour page ouverte : dayCheck (§J36) remet la date de l'en-tête et les vues à jour.
+              (6) Transition du thème : rejet non géré de vt.ready quand la transition est annulée.
+              (7) Nettoyage : saveSess + ses 2 écouteurs (LS_SESS n'existait plus), clone, isMob, fcueHTML (jamais
+              appelés), balise </style> en double, <html lang="fr">, commentaire §H4 (supabase-js vient du CDN).
+              Laissés en place volontairement : pcOpen (documenté « reste »), dashGoalHTML (objectif du jour, pas
+              branché), variables locales inutilisées sans effet.
+              Vérifié : syntaxe des 5 scripts, ESLint (plus aucun nom indéfini hors FK/globales), CSS analysé sans
+              erreur, 5 200 actions aléatoires en mode aperçu (ordinateur + téléphone, avec et sans données de test)
+              sans erreur, tests ciblés (erreur longue gardée après rechargement, recherche et annulation de surlignage
+              dans la fiche 209, passage de minuit). ⚠ Non testé : connexion réelle à Supabase (aperçu seulement).
     index147 : annonces ciblées. Dans l'espace modérateur (onglet Annonces), un choix « Tous les comptes / Comptes
               choisis » permet de réserver un message à une liste de comptes (recherche + sélection, sur le même
               principe que l'onglet Comptes) au lieu de l'envoyer à tout le monde. Technique : nouvelle colonne
@@ -3317,7 +3389,6 @@ button.erw-hl.erw-pick svg{display:none}
 .fcm-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media (max-width:620px){.fcm-body{flex-direction:column}.fcm-ref{width:100%;border-right:0;border-bottom:1px solid var(--line);max-height:160px}}
 </style>
-</style>
 
 <!-- §H1 — Écran de connexion. Les id (au-*, auth-*) sont lus par §J27 : ne pas les renommer. -->
 <main id="auth" aria-label="Connexion à Médisam">
@@ -3468,7 +3539,7 @@ button.erw-hl.erw-pick svg{display:none}
 </aside>
 
 <!-- §H4 — Scripts. 1) configuration Supabase : seule la clé anon (publique) va ici, JAMAIS la clé service_role ;
-     la sécurité des données repose sur les règles RLS de Supabase. 2) bibliothèque supabase-js (fichier supabase.js à la racine du dépôt, index60). 3) §J0 puis script principal. -->
+     la sécurité des données repose sur les règles RLS de Supabase. 2) bibliothèque supabase-js : chargée depuis le CDN jsDelivr, version figée (2.118.0). ⚠ index60 l'avait mise en fichier local (supabase.js à la racine du dépôt) ; c'est revenu au CDN depuis (au plus tard index118b) : si jsDelivr est injoignable, la connexion est impossible (voir journal index148). 3) §J0 puis script principal. -->
 <script>
 /* ===== Les deux valeurs de ton projet Supabase (Project Settings > API) ===== */
 window.MEDISAM_CONFIG = {
@@ -4864,7 +4935,8 @@ function hlUndoLast(){
   p('h:' + key + ':' + n, lastHl.raw || '');
   lastHl = null;
   if(cur === key && sheet){ var sec = sheet.querySelector('#mf-s' + n); if(sec) applyHL(sec, key); }
-  toast('Surlignage annulé.');
+  navUpdate();
+  var A0 = API(); if(A0) A0.toast('Surlignage annulé.');   /* index148 : « toast » n'existe pas dans ce script (module à part) → passait en erreur */
 }
 function showTb(rect, st){
   tbState = st; tb.hidden = false;
@@ -4892,7 +4964,7 @@ function paintNow(st, c){
   lastHl = { key:cur, n:st.n, raw:g('h:' + cur + ':' + st.n) };
   hlWrite(cur, st.n, st.len, hlPaint(iv, st.s, st.e, c));
   var sel = window.getSelection(); if(sel) sel.removeAllRanges();
-  hideTb(); applyHL(sheet.querySelector('#mf-s' + st.n), cur);
+  hideTb(); applyHL(sheet.querySelector('#mf-s' + st.n), cur); navUpdate();
 }
 function setHlMode(c){
   hlMode = c;
@@ -4910,22 +4982,17 @@ function onToolbar(e){
   lastHl = { key:cur, n:st.n, raw:g('h:' + cur + ':' + st.n) };
   hlWrite(cur, st.n, st.len, hlPaint(iv, st.s, st.e, c));
   var sel = window.getSelection(); if(sel) sel.removeAllRanges();
-  hideTb(); applyHL(sheet.querySelector('#mf-s' + st.n), cur);
+  hideTb(); applyHL(sheet.querySelector('#mf-s' + st.n), cur); navUpdate();
 }
 function onMarkClick(m){
   if(hlMode === null) return;
-  if(hlMode !== null){
+  {
     var bx = m.closest('.mf-tx'), sc = bx.closest('.mf-s'), nn = Number(sc.dataset.n), rg = document.createRange(); rg.selectNodeContents(bx); rg.setEnd(m, 0);
     var st0 = rg.toString().length, hh = hlRead(cur, nn), ht = null; hh.iv.forEach(function(x){ if(x[0] <= st0 && st0 < x[1]) ht = x; });
     if(ht) paintNow({ n:nn, s:ht[0], e:ht[1], len:bx.textContent.length }, hlMode);
-    return;
   }
-  var box = m.closest('.mf-tx'), sec = box.closest('.mf-s'), n = Number(sec.dataset.n);
-  var r = document.createRange(); r.selectNodeContents(box); r.setEnd(m, 0);
-  var start = r.toString().length, h = hlRead(cur, n), hit = null;
-  h.iv.forEach(function(x){ if(x[0] <= start && start < x[1]) hit = x; });
-  if(!hit) return;
-  showTb(m.getBoundingClientRect(), { kind:'mark', n:n, s:hit[0], e:hit[1], len:box.textContent.length, c:hit[2] });
+  /* index148 : l'ancienne suite (barre flottante sur un surlignage quand aucun mode n'est actif) était inatteignable
+     depuis le « return » du haut : retirée. Sans mode surligneur/gomme actif, cliquer un surlignage ne fait rien. */
 }
 
 /* ----- index100 : historique de lecture (précédent / suivant) -----
@@ -4947,7 +5014,7 @@ function navPush(e){
 function navUpdate(){
   if(!sheet) return;
   var b = sheet.querySelector('[data-mf="back"]'), f = sheet.querySelector('[data-mf="fwd"]');
-  if(b) b.disabled = hpos <= 0;
+  if(b) b.disabled = hpos <= 0 && !(lastHl && lastHl.key === cur);   /* index148 : un surlignage à annuler suffit à activer le bouton (sinon, fiche tout juste ouverte = bouton grisé = annulation impossible) */
   if(f) f.disabled = hpos < 0 || hpos >= hist.length - 1;
 }
 function navGo(i){
@@ -5063,7 +5130,7 @@ function mfFindGo(dir, first){
   var prevHit = mfFind.hits[mfFind.i]; if(prevHit) prevHit.classList.remove('cur');
   if(!first) mfFind.i = (mfFind.i + dir + mfFind.hits.length) % mfFind.hits.length;
   var hit = mfFind.hits[mfFind.i];
-  if(hit){ hit.classList.add('cur'); hit.scrollIntoView({ block:'center', behavior:reducedFx() ? 'auto' : 'smooth' }); }
+  if(hit){ hit.classList.add('cur'); hit.scrollIntoView({ block:'center', behavior:reduced() ? 'auto' : 'smooth' }); }   /* index148 : reducedFx() est une fonction du script principal, invisible ici → la recherche dans la fiche plantait avant de défiler */
   mfFindShow();
 }
 function mfFindShow(){
@@ -5465,6 +5532,233 @@ var api = {
 window.MFiche = api;
 })();
 </script>
+<style id="pt-css">
+/* ===== index149 : Mode Partiels (§J44) =====
+   Carte « Partiels » du Tableau de bord (.pt-dc, index151 ; elle remplace le bouton d'en-tête .pt-open) + page plein écran #pt-page (créée en JS) : vues setup / home / col.
+   Couleurs : on réutilise les variables de l'appli (--c, --c-soft, --c-mid, --c-ink posées par [data-h="red|blue|…"], --ink, --ink2, --line,
+   --surface, --bg), donc clair / sombre / peau iOS suivent tout seuls. #pt-page porte data-h="hema" ; chaque carte, bloc ou ligne de
+   collège porte son propre data-h (la couleur du collège).
+   Animations : ouverture / fermeture de la page = fondu doux avec léger zoom (index151, l'iris circulaire d'index149 est abandonné) ;
+   changement de vue = glissement latéral ; cartes et blocs qui changent d'ordre = FLIP ; curseur de niveau qui glisse ; coches qui « pop ».
+   Les animations d'entrée (.pt-fresh) ne servent qu'à l'arrivée sur une vue : une mise à jour sur place ne les rejoue pas. */
+.pt-dc{appearance:none;display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 0;padding:12px 16px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow,none);transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .25s}@media (hover:hover){
+.pt-dc:hover{border-color:var(--c-mid,var(--line));transform:translateY(-1px)}}
+.pt-dc:active{transform:scale(.985)}
+.pt-dc[aria-expanded="true"]{border-color:var(--c);box-shadow:0 0 0 4px var(--c-soft)}
+.pt-dc-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--c-soft,var(--fill));color:var(--c,var(--ink))}
+.pt-dc-ic svg{width:20px;height:20px}
+.pt-dc-t{flex:0 1 auto;min-width:0;display:grid;gap:2px}
+.pt-dc-t b{font:650 1rem/1.25 var(--f-body);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pt-dc-t small,.pt-dc-m small{color:var(--ink2);font-size:0.8125rem;line-height:1.35}
+.pt-dc-m{flex:1 1 0;min-width:0;display:grid;gap:6px}
+.pt-dc-m small b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pt-dc-pg{display:block;height:8px;border-radius:99px;background:var(--line2);overflow:hidden}
+.pt-dc-pg i{display:block;height:100%;border-radius:99px;background:var(--ink);transition:width .6s cubic-bezier(.22,1,.36,1)}
+.pt-dc-chip{flex:none;font:600 0.75rem var(--f-body);padding:4px 11px;border-radius:99px;background:var(--line2);color:var(--ink2)}
+.pt-dc[data-t="ok"] .pt-dc-chip{background:var(--ok-soft);color:var(--ok)}
+.pt-dc[data-t="mid"] .pt-dc-chip{background:var(--mid-soft);color:var(--mid)}
+.pt-dc[data-t="low"] .pt-dc-chip{background:var(--low-soft);color:var(--low)}
+.pt-dc-go{flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:var(--ink2);font:600 0.875rem var(--f-body)}
+.pt-dc-go svg{width:18px;height:18px}
+@media (max-width:700px){.pt-dc{flex-wrap:wrap;gap:10px 12px;padding:12px 14px}.pt-dc-t{flex:1 1 0}.pt-dc-m{order:5;flex:1 0 100%}.pt-dc-chip{order:3}.pt-dc-go{order:4;margin-left:0}}
+[data-skin="ios"] .pt-dc{border:0;border-radius:22px}
+
+html.pt-on .toast{z-index:90}
+.pt-page{position:fixed;inset:0;z-index:75;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;visibility:hidden;pointer-events:none;outline:none;will-change:clip-path}
+.pt-page.on{visibility:visible;pointer-events:auto}
+.pt-wrap{max-width:1040px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 22px calc(56px + env(safe-area-inset-bottom))}
+.pt-top{display:flex;align-items:center;gap:12px;padding:6px 0 20px}
+.pt-tl{display:flex;align-items:center;gap:12px;min-width:0}
+.pt-title{margin:0;font:700 1.625rem/1.15 var(--f-body);letter-spacing:-.028em}
+.pt-sub{margin:2px 0 0;color:var(--ink2);font-size:0.875rem}
+.pt-tr{margin-left:auto;display:flex;gap:8px;flex:none}
+.pt-ib{appearance:none;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;transition:transform .18s,color .2s,border-color .2s,background-color .25s}@media (hover:hover){
+.pt-ib:hover{color:var(--ink);border-color:var(--c)}}
+.pt-ib:active{transform:scale(.92)}
+.pt-main{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.pt-lbl{margin:0 0 8px;font:600 0.8125rem var(--f-body);color:var(--ink2);letter-spacing:.01em}
+.pt-lbl span{font-weight:400}
+
+/* entrées : seulement quand la vue vient d'apparaître */
+@keyframes pt-rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pt-grow{from{opacity:0;transform:scaleX(.15)}}
+@keyframes pt-pop{from{opacity:0;transform:scale(.4)}}
+@keyframes pt-bump{40%{transform:scale(1.14)}}
+@keyframes pt-draw{from{stroke-dashoffset:16}}
+@keyframes pt-shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+@keyframes pt-flash{from{background-color:var(--c-soft)}}
+.pt-fresh .pt-main>*,.pt-fresh .pt-card,.pt-fresh .pt-pick,.pt-fresh .pt-row{animation:pt-rise .55s var(--hm-ez,cubic-bezier(.2,.85,.25,1)) backwards}
+.pt-fresh .pt-main>*:nth-child(2){animation-delay:60ms}.pt-fresh .pt-main>*:nth-child(3){animation-delay:120ms}.pt-fresh .pt-main>*:nth-child(4){animation-delay:180ms}.pt-fresh .pt-main>*:nth-child(5){animation-delay:240ms}
+.pt-fresh .pt-card,.pt-fresh .pt-pick,.pt-fresh .pt-row{animation-delay:calc(260ms + var(--d,0ms))}
+.pt-fresh .pt-blk{animation:pt-grow .6s var(--hm-ez,cubic-bezier(.2,.85,.25,1)) backwards;animation-delay:calc(220ms + var(--d,0ms))}
+.pt-bump{animation:pt-bump .45s cubic-bezier(.22,1,.36,1)}
+.pt-shake{animation:pt-shake .5s ease}
+.pt-flash{animation:pt-flash .8s ease-out}
+.pt-noanim,.pt-noanim *{animation:none!important;transition:none!important}
+
+/* métriques */
+.pt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pt-m{display:grid;gap:3px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow-s)}
+.pt-m small{color:var(--ink2);font-size:0.8125rem}
+.pt-m b{font:600 1.75rem/1.2 var(--f-body);letter-spacing:-.025em;font-variant-numeric:tabular-nums;transform-origin:left center}
+.pt-m b i{font:500 0.9375rem var(--f-body);font-style:normal;color:var(--ink2);letter-spacing:0}
+.pt-m em{font-style:normal;color:var(--ink2);font-size:0.8125rem;line-height:1.4}
+.pt-chip{justify-self:start;font:600 0.75rem var(--f-body);padding:3px 10px;border-radius:99px;background:var(--line2);color:var(--ink2)}
+.pt-verdict[data-t="ok"] .pt-chip{background:var(--ok-soft);color:var(--ok)}
+.pt-verdict[data-t="mid"] .pt-chip{background:var(--mid-soft);color:var(--mid)}
+.pt-verdict[data-t="low"] .pt-chip{background:var(--low-soft);color:var(--low)}
+.pt-capr{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--ink2);font-size:0.8125rem}
+.pt-stp{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:var(--line2)}
+.pt-stp button{appearance:none;width:28px;height:28px;padding:0;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font:600 1rem/1 var(--f-mono);cursor:pointer;box-shadow:var(--shadow-s);transition:transform .15s,background-color .2s}
+.pt-stp button:active{transform:scale(.86)}
+.pt-stp output{min-width:30px;text-align:center;font:600 0.875rem var(--f-mono);color:var(--ink)}
+.pt-hint{margin:-6px 2px 0;font-size:0.875rem;line-height:1.5;color:var(--ink2)}
+.pt-hint b{color:var(--ink);font-weight:600}
+.pt-hint[data-t="mid"] b.t{color:var(--mid)}.pt-hint[data-t="low"] b.t{color:var(--low)}.pt-hint[data-t="ok"] b.t{color:var(--ok)}
+
+/* planning par blocs */
+.pt-strip{display:flex;gap:3px;height:46px}
+.pt-blk{appearance:none;border:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:9px;background:var(--c-soft);color:var(--c-ink);font:600 0.75rem var(--f-body);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;transform-origin:left center;transition:filter .2s,transform .2s}@media (hover:hover){
+.pt-blk:hover{filter:brightness(.95);transform:translateY(-2px)}}
+.pt-blk:active{transform:scale(.97)}
+.pt-strip{-webkit-user-select:none;user-select:none}
+.pt-blk:not(.fin){cursor:grab;touch-action:pan-y;-webkit-touch-callout:none}
+.pt-dragging,.pt-dragging .pt-blk{cursor:grabbing!important}
+.pt-blk.pt-drag{position:relative;z-index:4;filter:none;box-shadow:0 12px 24px -8px rgba(0,0,0,.34),0 0 0 2px var(--c-mid)}
+.pt-dragging .pt-blk:not(.pt-drag){filter:none}
+.pt-blk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-blk.done{opacity:.5}
+.pt-blk.fin{background:repeating-linear-gradient(135deg,var(--line2),var(--line2) 6px,transparent 6px,transparent 12px);color:var(--ink2);cursor:default;box-shadow:inset 0 0 0 1px var(--line)}
+.pt-flag{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:9px;background:var(--ink);color:var(--surface);font:600 0.75rem var(--f-body)}
+.pt-flag svg{width:14px;height:14px}
+.pt-axis{display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:0.75rem;color:var(--ink2)}
+
+/* à faire aujourd'hui */
+.pt-today{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 16px 10px;box-shadow:var(--shadow-s);display:grid;gap:4px}
+.pt-th{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0 4px 8px}
+.pt-th h3{margin:0;font:600 1.0625rem var(--f-body);letter-spacing:-.01em}
+.pt-tn{color:var(--ink2);font-size:0.8125rem}
+.pt-tr2{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 6px;border-radius:14px;transition:background-color .2s,opacity .45s,transform .45s}@media (hover:hover){
+.pt-tr2:hover{background:var(--line2)}}
+.pt-tr2.done .pt-num,.pt-tr2.done .pt-t,.pt-tr2.done .pt-op{opacity:.5}
+.pt-tr2.done .pt-t b{text-decoration:line-through}
+.pt-num{display:grid;place-items:center;height:30px;border-radius:9px;background:var(--c);color:var(--on-c);font:500 0.8125rem var(--f-mono);font-variant-numeric:tabular-nums}
+.pt-t{min-width:0}
+.pt-t b{display:block;font:500 0.9375rem/1.35 var(--f-body)}
+.pt-t small{display:block;margin-top:1px;color:var(--ink2);font-size:0.75rem;line-height:1.4}
+.pt-tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--c-soft);color:var(--c-ink);font:600 0.6875rem var(--f-body);margin-right:6px}
+.pt-op{appearance:none;border:0;background:none;padding:6px 10px;border-radius:99px;color:var(--ink2);font:600 0.8125rem var(--f-body);cursor:pointer;transition:background-color .2s,color .2s,transform .15s}@media (hover:hover){
+.pt-op:hover{background:var(--line2);color:var(--ink)}}
+.pt-op:active{transform:scale(.94)}
+.pt-ok{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px 0 11px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink2);font:600 0.8125rem var(--f-body);cursor:pointer;white-space:nowrap;transition:transform .25s cubic-bezier(.22,1,.36,1),background-color .25s,color .2s,border-color .25s}
+.pt-ok svg{flex:none}
+.pt-ok svg path{stroke-dasharray:16}
+.pt-ok[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--on-c)}
+.pt-ok[aria-pressed="true"] svg path{animation:pt-draw .45s .05s ease-out backwards}
+.pt-ok:active{transform:scale(.92)}@media (hover:hover){
+.pt-ok:not([aria-pressed="true"]):hover{border-color:var(--c);color:var(--c-ink);background:var(--c-soft)}}
+.pt-pg{height:8px;margin:0 4px 6px;border-radius:99px;background:var(--line2);overflow:hidden}
+.pt-pg i{display:block;height:100%;border-radius:99px;background:var(--ink)}
+.pt-pl{margin:0 4px 10px;color:var(--ink2);font-size:0.8125rem}
+.pt-pl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pt-more{margin:12px 4px 0}
+/* les fenêtres .cf (ressenti #pt-feel, confirmations) passent au-dessus de la page Partiels (75) ; le toast est déjà à 90 */
+html.pt-on .cf{z-index:95}
+
+/* cartes des collèges */
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pt-card{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px 16px;box-shadow:var(--shadow-s);transition:border-color .25s,box-shadow .25s}@media (hover:hover){
+.pt-card:hover{border-color:var(--c-mid)}}
+.pt-ch{display:flex;align-items:flex-start;gap:10px}
+.pt-rk{flex:none;margin-top:1px;padding:2px 9px;border-radius:99px;background:var(--c);color:var(--on-c);font:600 0.6875rem/1.4 var(--f-mono)}
+.pt-cn{appearance:none;border:0;background:none;padding:0;text-align:left;flex:1;min-width:0;font:600 0.9375rem/1.3 var(--f-body);color:var(--ink);cursor:pointer;transition:color .2s}@media (hover:hover){
+.pt-cn:hover{color:var(--c-ink)}}
+.pt-mv{display:flex;gap:4px;flex:none}
+.pt-mv button{appearance:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:8px;border:0;background:var(--line2);color:var(--ink2);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:transform .15s,background-color .2s,opacity .2s}
+.pt-mv button:active{transform:scale(.82)}
+.pt-mv button[aria-disabled="true"]{opacity:.3;cursor:default}
+.pt-bar{display:flex;gap:2px;height:8px}
+.pt-bar i{display:block;min-width:0;border-radius:4px;transition:flex-grow .55s var(--hm-ez,cubic-bezier(.2,.85,.25,1))}
+.pt-bar i.f{background:var(--c)}.pt-bar i.s{background:var(--c-mid)}.pt-bar i.x{background:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.pt-k{margin:0;font-size:0.8125rem;color:var(--ink2);line-height:1.45}
+.pt-k2{margin:0;font-size:0.75rem;color:var(--ink2);line-height:1.45;font-variant-numeric:tabular-nums}
+.pt-go{appearance:none;justify-self:start;margin-top:2px;padding:7px 14px;border-radius:99px;border:0;background:var(--c-soft);color:var(--c-ink);font:600 0.8125rem var(--f-body);cursor:pointer;transition:transform .15s,filter .2s}@media (hover:hover){
+.pt-go:hover{filter:brightness(.96)}}
+.pt-go:active{transform:scale(.95)}
+.pt-add{appearance:none;display:grid;place-items:center;min-height:120px;border-radius:20px;border:1.5px dashed var(--line);background:none;color:var(--ink2);font:600 0.9375rem var(--f-body);cursor:pointer;transition:border-color .2s,color .2s,transform .15s}@media (hover:hover){
+.pt-add:hover{border-color:var(--c);color:var(--c)}}
+.pt-add:active{transform:scale(.98)}
+
+/* assistant */
+.pt-step{display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-s)}
+.pt-step h3{margin:0;display:flex;align-items:center;gap:10px;font:600 1.0625rem var(--f-body);letter-spacing:-.01em}
+.pt-step h3 span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:var(--on-c);font:600 0.8125rem var(--f-mono)}
+.pt-leg{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:0.875rem;line-height:1.45;color:var(--ink2)}
+.pt-leg li{display:flex;gap:10px;align-items:baseline}
+.pt-leg b{flex:none;min-width:64px;color:var(--ink);font-weight:600}
+.pt-row2{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.pt-date{appearance:none;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 0.9375rem var(--f-body);transition:border-color .2s,box-shadow .2s}
+.pt-date:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 4px var(--c-soft)}
+.pt-dn{font-size:0.875rem;color:var(--ink2)}.pt-dn b{color:var(--ink);font-weight:600}
+.pt-fld{display:flex;align-items:center;gap:10px;font-size:0.875rem;color:var(--ink2)}
+.pt-help{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--ink2)}
+.pt-btn{appearance:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 0.8125rem var(--f-body);cursor:pointer;transition:transform .15s,border-color .2s,background-color .2s}@media (hover:hover){
+.pt-btn:hover{border-color:var(--c);background:var(--c-soft)}}
+.pt-btn:active{transform:scale(.95)}
+.pt-primary{appearance:none;justify-self:start;padding:12px 22px;border-radius:99px;border:0;background:var(--c);color:var(--on-c);font:600 0.9375rem var(--f-body);cursor:pointer;box-shadow:0 14px 26px -14px var(--c);transition:transform .15s,box-shadow .2s}@media (hover:hover){
+.pt-primary:hover{transform:translateY(-1px);box-shadow:0 18px 30px -14px var(--c)}}
+.pt-primary:active{transform:scale(.97)}
+.pt-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pt-pick{appearance:none;position:relative;display:grid;gap:3px;text-align:left;padding:12px 44px 12px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .25s,background-color .3s,transform .15s}
+.pt-pick:active{transform:scale(.97)}
+.pt-pick b{font:600 0.875rem/1.3 var(--f-body)}
+.pt-pick small{color:var(--ink2);font-size:0.75rem}
+.pt-pick .ck{position:absolute;top:11px;right:11px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:var(--on-c);font:600 0.75rem var(--f-mono);transform:scale(0);transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.pt-pick[aria-pressed="true"]{border-color:var(--c);background:var(--c-soft)}
+.pt-pick[aria-pressed="true"] .ck{transform:scale(1)}
+.pt-pick i{position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+
+/* tri d'un collège */
+.pt-lead{margin:0;font-size:0.875rem;line-height:1.55;color:var(--ink2)}
+.pt-lead b{color:var(--ink);font-weight:600}
+.pt-colhead{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow-s)}
+.pt-batch{display:flex;flex-wrap:wrap;gap:8px}
+.pt-flt{position:relative;display:inline-grid;grid-template-columns:repeat(4,auto);padding:3px;border-radius:99px;background:var(--line2);isolation:isolate;justify-self:start;max-width:100%}
+.pt-flt::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:99px;background:var(--surface);box-shadow:var(--shadow-s);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.pt-flt button{appearance:none;border:0;background:none;height:32px;padding:0 14px;border-radius:99px;font:600 0.8125rem var(--f-body);color:var(--ink2);cursor:pointer;white-space:nowrap;transition:color .25s}
+.pt-flt button[aria-pressed="true"]{color:var(--ink)}
+.pt-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;transition:opacity .17s}
+.pt-list.swap{opacity:0}
+.pt-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;transition:background-color .35s,opacity .4s,border-color .25s}
+.pt-row.pt-off{display:none}
+.pt-row[data-lv="x"]{opacity:.55}
+.pt-row[data-lv="x"] .pt-ok{visibility:hidden}
+.pt-seg{--th:var(--c);--ths:var(--on-c);position:relative;display:grid;grid-template-columns:repeat(3,1fr);min-width:220px;padding:3px;border-radius:99px;background:var(--line2);isolation:isolate}
+.pt-row[data-lv="s"] .pt-seg{--th:var(--c-mid);--ths:var(--ink)}
+.pt-row[data-lv="x"] .pt-seg{--th:var(--ink2);--ths:var(--surface)}
+.pt-seg::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;background:var(--th);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.22,1,.36,1),background-color .3s}
+.pt-seg button{appearance:none;border:0;background:none;height:32px;padding:0 6px;border-radius:99px;font:600 0.8125rem var(--f-body);color:var(--ink2);cursor:pointer;transition:color .3s,transform .15s}
+.pt-seg button:active{transform:scale(.93)}
+.pt-seg button[aria-pressed="true"]{color:var(--ths)}
+
+@media (max-width:700px){
+  .pt-wrap{padding:max(14px,env(safe-area-inset-top)) 14px calc(44px + env(safe-area-inset-bottom))}
+  .pt-title{font-size:1.375rem}
+  .pt-metrics{grid-template-columns:1fr 1fr}
+  .pt-verdict{grid-column:1 / -1}
+  .pt-strip{height:42px}
+  .pt-row{grid-template-columns:40px minmax(0,1fr) auto}
+  .pt-row .pt-seg{grid-column:1 / -1;min-width:0}
+  .pt-tr2{grid-template-columns:40px minmax(0,1fr) auto}
+  .pt-tr2 .pt-ok{grid-column:3;grid-row:1}
+  .pt-tr2 .pt-op{grid-column:2 / -1;grid-row:2;justify-self:start;padding-left:0}
+  .pt-ok{width:38px;height:38px;padding:0}
+  .pt-ok span{display:none}
+  .pt-picks{grid-template-columns:1fr 1fr}
+  .pt-flt button{padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){.pt-page *{animation:none!important;transition:none!important}}
+</style>
 <script>
 /* ======================================================================
    SOMMAIRE DU JAVASCRIPT (repères à chercher : « §J » suivi du numéro)
@@ -5510,6 +5804,8 @@ window.MFiche = api;
      §J37  Rattrapage d'hier, fenêtre #cx, sauvegarde .json (placée juste avant §J36 dans le fichier)
      §J42  Fiches LiSA par item : module <script id="mf-js"> + <style id="m90-css">, juste avant le script principal (window.MFiche)
      §J43  Tableau de bord (cartes), liaison fiches, recherche ⌘K, glisser une ligne (placée juste avant §J37)
+     §J44  Mode Partiels (index149, validation index150, glisser-déposer index151) : bouton #pt-open, page #pt-page (assistant, vue d'ensemble, tri des items), bouton Valider ;
+           placée juste avant « Démarrage » ; son CSS est dans <style id="pt-css"> juste avant le script principal
 
    FORME DE state (§J6)
      tours     { clé d'item : [ { d:'AAAA-MM-JJ', s:'ok'|'mid'|'low' }, … ] }
@@ -5518,7 +5814,9 @@ window.MFiche = api;
      anki      { clé : … }      todos [ … ]      notes { clé : texte }      deadlines { collège : date }
      ign       { clé : 1 } (items non prévus)      pins [ collèges épinglés ]      cur : collège en cours
      mf        { 'd:209:3':1, 'f:…':1, 'n:…':texte, 'h:…':surlignages, last:'209:6:horodatage' } (fiches LiSA, §J42)
-     jm        réglages de la méthode des J { all, cols, max, x, adapt, dl, stg }
+     jm        réglages de la méthode des J { all, cols, max, x, adapt, dl, stg, pe, pt }
+               jm.pt (index149, §J44) = mode Partiels { date, cols:[collèges dans l'ordre], lv:{clé:'f'|'s'|'x'}, since, fin, cap } (sv supprimé en index150) ;
+               rangé dans jm (comme jm.pe) pour ne pas ajouter de champ à state : aucun des 7 endroits à toucher
      work      { 'AAAA-MM-JJ' : secondes } temps de travail au chrono / pomodoro (index99, §J26) ; un jour sans chrono n'a pas de clé
 
    ⚠ AJOUTER UN CHAMP À state : 6 ENDROITS, sinon il se perd en silence
@@ -5527,7 +5825,7 @@ window.MFiche = api;
      3. persist : localStorage ET ref.set (nom court en ligne, ex. dl, pin)   (§J7)
      4. applyRemote : lecture depuis Supabase et localStorage   (§J27)
      5. snapKey (détection de changement)                   (§J27)
-     6. leave : effacement des clés à la déconnexion        (§J27)
+     6. leave : effacement des clés à la déconnexion        (§J27) — et la liste de l'outil modérateur « vider le cache » (§J31)
      7. (index36) SCHEMA_KEYS, SCHEMA_LAB et cleanData       (§J27) : sinon adopt ne protège pas le champ
         et, si le champ est comptable, LOSS_KEYS
      et, si besoin, le faux Supabase de l'aperçu            (§J34)
@@ -5663,6 +5961,7 @@ window.MFiche = api;
       root.classList.remove('vt-up','vt-down'); root.classList.add('vt-run', next === 'dark' ? 'vt-down' : 'vt-up');
       try{
         var vt = document.startViewTransition(apply);
+        if(vt.ready && vt.ready.catch) vt.ready.catch(function(){});   /* index148 : transition annulée (onglet caché, autre transition) = pas une erreur */
         vt.finished.then(function(){ root.classList.remove('vt-run','vt-up','vt-down'); }, function(){ root.classList.remove('vt-run','vt-up','vt-down'); });
       }catch(err){ root.classList.remove('vt-run'); apply(); }
     } else {
@@ -6605,7 +6904,6 @@ var fmtDay = new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long'});
 var fmtFull = new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function keyOf(it){ return it[4] || String(it[0]); }
 var PLAN_ITEMS = allItems(), ITEM_BY_KEY = {};
 PLAN_ITEMS.forEach(function(it){ ITEM_BY_KEY[keyOf(it)] = it; });
@@ -6625,8 +6923,14 @@ var ICON_CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 16 16" fi
    ====================================================================== */
 /* ---------- État ---------- */
 var LS_DL = 'carnet-edn-dl', LS_JM = 'carnet-edn-jm', LS_IGN = 'medisam-ign', LS_PIN = 'medisam-pins', LS_CUR = 'medisam-cur', LS_MF = 'medisam-mf', LS_FLASH = 'medisam-flash';
-var state = { tours:{}, plan:{}, anki:{}, todos:[], days:{}, stw:{}, notes:{}, deadlines:{}, ign:{}, pins:[], cur:'', mf:{}, work:{}, flash:{}, jm:{ all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef() } };
-function sanitizeNotes(o){ var r = {}; if(o && typeof o === 'object') Object.keys(o).slice(0,1500).forEach(function(k){ if(typeof o[k] === 'string' && o[k].trim()) r[k.slice(0,40)] = o[k].slice(0,4000); }); return r; }
+var state = { tours:{}, plan:{}, anki:{}, todos:[], days:{}, stw:{}, notes:{}, deadlines:{}, ign:{}, pins:[], cur:'', mf:{}, work:{}, flash:{}, jm:{ all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef(), pt:ptDef() } };
+/* index148 : NOTE_CAP = note simple d'un item (textarea, 4000 car.) ; ERR_CAP = entrée du carnet d'erreurs (clé 'e:'+item,
+   HTML enrichi + images en base64, §J10). ⚠ Avant index148 TOUTES les notes passaient par slice(0,4000) ici : une erreur
+   longue ou contenant une image était donc coupée au premier rechargement (lecture du localStorage, applyRemote,
+   mergeRemote), puis réenregistrée coupée en ligne. Les deux plafonds doivent rester alignés avec la saisie
+   (noteSave pour NOTE_CAP, ERW_CAP / erwClose / MEDISAM_API.errSet pour ERR_CAP). */
+var NOTE_CAP = 4000, ERR_CAP = 400000;
+function sanitizeNotes(o){ var r = {}; if(o && typeof o === 'object') Object.keys(o).slice(0,1500).forEach(function(k){ if(typeof o[k] === 'string' && o[k].trim()) r[k.slice(0,40)] = o[k].slice(0, k.indexOf('e:') === 0 ? ERR_CAP : NOTE_CAP); }); return r; }
 /* Flashcards créées depuis le carnet d'erreurs (index128). Un id → { k:clé item, front:texte court, back:HTML (même
    format assaini que les erreurs), ts:horodatage }. Voir la règle des 6 endroits (sommaire). */
 function sanitizeFlash(o){
@@ -6783,9 +7087,28 @@ function sanitizePe(o){
   if(o.nv && typeof o.nv === 'object') Object.keys(o.nv).slice(0, 80).forEach(function(c){ if(o.nv[c]) r.nv[c] = 1; });
   return r;
 }
+/* index149 : Mode Partiels (§J44). Rangé dans state.jm.pt, comme state.jm.pe : il voyage avec jm (localStorage, base en ligne, sauvegarde .json)
+   sans nouveau champ de state, donc sans la règle des 7 endroits. date = UN SEUL jour pour tous les partiels ; cols = collèges au programme
+   dans l'ordre de passage ; lv = niveau choisi à la main par item ('f' à fond, 's' survol, 'x' sauté) : absent = niveau automatique ;
+   since = jour où le mode a été commencé (index150 : un survol est « fait » s'il a une carte validée d'après ce jour) ; fin = jours de
+   révision finale ; cap = capacité par jour en « items équivalents ». L'ancien champ sv (index149, marque « + ») est ignoré. */
+function ptDef(){ return { date:'', cols:[], lv:{}, since:'', fin:3, cap:6 }; }
+function sanitizePt(o){
+  var r = ptDef(); if(!o || typeof o !== 'object') return r;
+  if(typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date)) r.date = o.date;
+  if(typeof o.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.since)) r.since = o.since;
+  if(Array.isArray(o.cols)) o.cols.forEach(function(id){
+    if(r.cols.indexOf(id) < 0 && COLLEGES.some(function(c){ return c.id === id; })) r.cols.push(id);
+  });
+  if(o.lv && typeof o.lv === 'object') Object.keys(o.lv).slice(0, 2000).forEach(function(k){ var v = o.lv[k]; if(ITEM_BY_KEY[k] && (v === 'f' || v === 's' || v === 'x')) r.lv[k] = v; });
+  if(Number.isInteger(o.fin) && o.fin >= 0 && o.fin <= 14) r.fin = o.fin;
+  if(Number.isInteger(o.cap) && o.cap >= 1 && o.cap <= 30) r.cap = o.cap;
+  return r;
+}
 function sanitizeJm(o){
-  var r = { all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef() }; if(!o || typeof o !== 'object') return r;
+  var r = { all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef(), pt:ptDef() }; if(!o || typeof o !== 'object') return r;
   r.pe = sanitizePe(o.pe);
+  r.pt = sanitizePt(o.pt);
   r.adapt = o.adapt !== false; r.dl = o.dl !== false; r.stg = o.stg !== false;
   r.all = jmCfg(o.all);
   if(o.cols && typeof o.cols === 'object') COLLEGES.forEach(function(c){ var v = jmCfg(o.cols[c.id]); if(v) r.cols[c.id] = v; });
@@ -7227,7 +7550,7 @@ function noteHTML(key){
 function noteSave(){
   var ta = $('nt-ta'); if(!ta) return;
   var k = ta.dataset.key, v = ta.value.trim();
-  if(v) state.notes[k] = ta.value.slice(0,4000); else delete state.notes[k];
+  if(v) state.notes[k] = ta.value.slice(0, NOTE_CAP); else delete state.notes[k];
   persist();
 }
 document.addEventListener('input', function(e){
@@ -7250,14 +7573,21 @@ function errOf(key){
   if(v && !/<[a-z]/i.test(v)) v = v.split('\n').map(function(l){ return l ? '<p>' + esc(l) + '</p>' : ''; }).filter(Boolean).join('');
   return v;
 }
+/* index148 : inertBody = analyse du HTML dans un document à part (DOMParser) : rien ne s'y exécute et aucune image ne s'y
+   charge. Avant, un <div> détaché recevait le HTML par innerHTML : un « onerror » d'image s'y déclenche quand même, donc
+   le carnet d'erreurs d'un autre compte, lu dans l'espace modérateur (admProfile → errPlain), pouvait lancer du code. */
+function inertBody(html){
+  try{ return new DOMParser().parseFromString('<!doctype html><body>' + String(html || ''), 'text/html').body; }
+  catch(e){ var t = document.createElement('template'); t.innerHTML = String(html || ''); var b = document.createElement('div'); b.appendChild(t.content); return b; }
+}
 function errPlain(html){
   var s = String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n');
-  var d = document.createElement('div'); d.innerHTML = s;
+  var d = inertBody(s);
   return (d.textContent || '').replace(/\n{3,}/g, '\n\n').replace(/[ \t]+\n/g, '\n').trim();
 }
 function erwSanitize(html){
   var allow = { B:1, STRONG:1, U:1, I:1, EM:1, MARK:1, BR:1, P:1, DIV:1, UL:1, OL:1, LI:1, SPAN:1, IMG:1 };
-  var d = document.createElement('div'); d.innerHTML = html;
+  var d = inertBody(html);
   (function clean(node){
     Array.prototype.slice.call(node.childNodes).forEach(function(n){
       if(n.nodeType === 1){
@@ -7295,7 +7625,7 @@ function errCount(){ var n = 0; Object.keys(state.notes).forEach(function(k){ if
 
 /* ---------- Fenêtre centrée de saisie (index125, couleurs libres + images en index126) ---------- */
 var erwKey = null, erwFrom = null, erwPanel = false, erwRange = null;
-var ERW_CAP = 400000;   /* garde-fou silencieux (caractères de HTML stocké) — relevé en index126 pour laisser la place aux images */
+var ERW_CAP = ERR_CAP;   /* = 400000 (défini avec sanitizeNotes, §J6) ; garde-fou silencieux (caractères de HTML stocké) — relevé en index126 pour laisser la place aux images */
 (function(){
   var sc = document.createElement('div'); sc.id = 'erw-scrim'; sc.className = 'erw-scrim';
   sc.innerHTML = '<div class="erw-win" id="erw-win" data-h="hema" role="dialog" aria-modal="true" aria-labelledby="erw-title">'+
@@ -7800,7 +8130,7 @@ document.addEventListener('click', function(e){
   if(b.id === 'jm-one'){ jmApply(false); return; }
   if(b.id === 'jm-all'){ jmApply(true); return; }
   if(b.id === 'jm-off'){
-    var bf = JSON.stringify(state.jm); state.jm = { all:null, cols:{}, max:state.jm.max, x:{}, adapt:state.jm.adapt, dl:state.jm.dl, stg:state.jm.stg, pe:state.jm.pe }; persist(); jmClose(); renderAll();
+    var bf = JSON.stringify(state.jm); state.jm = { all:null, cols:{}, max:state.jm.max, x:{}, adapt:state.jm.adapt, dl:state.jm.dl, stg:state.jm.stg, pe:state.jm.pe, pt:state.jm.pt }; persist(); jmClose(); renderAll();
     toast('Méthode des J désactivée', function(){ state.jm = sanitizeJm(JSON.parse(bf)); persist(); renderAll(); }); return;
   }
   if(b.id === 'jm-offcol'){
@@ -8673,7 +9003,7 @@ function todayHTML(t0){
      sous « Temps de travail », en version compacte (cf. .dsh-left .dsh-hm). */
   var fp = (tdyChipsHTML(t0).match(/<span class="tdy-pill"[\s\S]*<\/span>/) || [''])[0];
   if(fp) rv = rv.replace(/<\/section>$/, '<div class="dsh-foc">' + fp + '</div></section>');
-  return head + '<div class="dsh-wrap"><div class="dsh-left"><div class="tdy dsh"><div class="tdy-main">' + daysLoop('<div class="days tdy-days">', t0, 1, t0) + '</div></div>' + wkc + dashWork() + dashHeat() + '</div>'+
+  return head + ptDashHTML() + '<div class="dsh-wrap"><div class="dsh-left"><div class="tdy dsh"><div class="tdy-main">' + daysLoop('<div class="days tdy-days">', t0, 1, t0) + '</div></div>' + wkc + dashWork() + dashHeat() + '</div>'+
     '<div class="dsh-grid"><div class="dsh-c">' + dashCollege() + dashNext(t0) + rv + '</div><div class="dsh-c">' + dashCarnet() + tk + dashPace() + '</div></div></div>';
 }
 function daysLoop(out, S, N, t0){
@@ -8858,7 +9188,6 @@ function syncExportBtn(){ var b = $('btn-export'); if(b) b.hidden = !downloadsNS
    tabId() donne l'onglet visuellement actif : 'today' | 'colleges' | 'items' | 'plan'.
    Sur ordinateur il n'y a que 3 onglets et tabId() ne renvoie jamais 'today'. */
 var mqMob = window.matchMedia ? window.matchMedia('(max-width:700px)') : { matches:false };
-function isMob(){ return !!mqMob.matches; }
 function tabId(){ return tab === 'plan' && pv === 'today' ? 'today' : tab; }   /* index90 : « Tableau de bord » existe aussi sur ordinateur */
 function renderTabs(){
   document.body.setAttribute('data-tab', tab);
@@ -8876,7 +9205,7 @@ function pePrune(){
   });
   if(ch) persist();
 }
-function renderAll(){ pePrune(); profBubRefresh(); applyHue(); renderHero(); renderBanner(); renderSelect(); renderSort(); renderChips(); renderList(); renderColleges(); renderPlan(); renderTabs(); renderTodo(); if(window.MFiche && window.MFiche.sync) window.MFiche.sync(); }
+function renderAll(){ pePrune(); profBubRefresh(); applyHue(); renderHero(); renderBanner(); renderSelect(); renderSort(); renderChips(); renderList(); renderColleges(); renderPlan(); renderTabs(); renderTodo(); ptBtnRefresh(); ptLive(); if(window.MFiche && window.MFiche.sync) window.MFiche.sync(); }
 
 /* ======================================================================
    §J19 — Notification (toast)
@@ -9738,14 +10067,12 @@ function cfgSave(){ lsSet(LS_CFG, JSON.stringify(cfg)); cfgApply(); persist(); p
 /* Onglet au démarrage (index120d : toujours Tableau de bord — avant (index33), ça dépendait de l'appareil (Aujourd'hui
    sur téléphone, Collèges sur ordinateur) et ça pouvait rouvrir sur l'onglet quitté (sessionStorage « medisam-sess »,
    écrit à pagehide, ou LS_TAB au rechargement) : plus de « back »/« reload » à relire ici, toute ouverture ou
-   rechargement de la page atterrit sur le Tableau de bord, sans exception. saveSess()/pagehide plus bas continuent
-   d'écrire « medisam-sess » (inoffensif, juste plus relu ici) — gardé au cas où un autre endroit du code s'en sert. */
+   rechargement de la page atterrit sur le Tableau de bord, sans exception. */
 (function(){
   tab = 'plan'; pv = 'today'; wk = mondayOf(today());
 })();
-function saveSess(){ try{ sessionStorage.setItem(LS_SESS, JSON.stringify({ tab:tab, pv:pv })); }catch(e){} }
-window.addEventListener('pagehide', saveSess);
-document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') saveSess(); });
+/* index148 : saveSess() et ses deux écouteurs (pagehide, visibilitychange) retirés : la constante LS_SESS n'existait plus,
+   l'écriture échouait donc en silence à chaque fois, et plus rien ne relisait « medisam-sess ». */
 var persoP = null, setAnimT = null, setHideT = null, setPop = $('set-pop'), setScrim = $('set-scrim');
 function segHTML(name, opts, cur){
   return '<div class="set-seg" role="group">' + opts.map(function(o){ return '<button type="button" data-set="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(String(cur)===String(o[0]))+'">'+o[1]+'</button>'; }).join('') + '</div>';
@@ -10031,7 +10358,7 @@ setPop.addEventListener('change', function(e){
 function loadXlsxLib(){
   return new Promise(function(res, rej){
     if(window.XLSX) return res(window.XLSX);
-    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; /* fichier du dépôt (index60), plus de CDN : voir le journal */
+    var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; /* ⚠ index148 : c'est bien le CDN jsDelivr qui est utilisé ici (l'ancien commentaire disait « fichier du dépôt », ce n'était plus vrai) ; chargé seulement au moment d'un import Excel */
     sc.onload = function(){ res(window.XLSX); }; sc.onerror = function(){ rej(new Error('lib')); }; document.head.appendChild(sc);
   });
 }
@@ -10572,8 +10899,8 @@ function mergeRemote(d){
      légitime faite sur un autre appareil ; trop haut = une vraie perte passe. todos et ign n'y sont pas (volatils).
    ⚠ Toute nouvelle donnée de state doit être ajoutée à SCHEMA_KEYS et cleanData (règle des 6 endroits, +2). */
 var LS_SNAP = 'medisam-snaps', SNAP_AUTO_MAX = 7, SNAP_EVT_MAX = 6, SNAP_AUTO_GAP = 20 * 36e5, SNAP_REC_GAP = 6e5;
-var SCHEMA_KEYS = ['tours', 'plan', 'days', 'stw', 'anki', 'todos', 'notes', 'dl', 'jm', 'ign', 'pin', 'cur', 'mf', 'work'];
-var SCHEMA_LAB = { tours:'tours', plan:'planning', days:'jours marqués', stw:'semaines de stage', anki:'cartes cochées', todos:'tâches', notes:'notes', dl:'échéances', jm:'réglages des J', ign:'items masqués', pin:'collèges épinglés', cur:'collège en cours', mf:'fiches (surlignages, notes)', work:'temps de travail' };
+var SCHEMA_KEYS = ['tours', 'plan', 'days', 'stw', 'anki', 'todos', 'notes', 'flash', 'dl', 'jm', 'ign', 'pin', 'cur', 'mf', 'work'];
+var SCHEMA_LAB = { tours:'tours', plan:'planning', days:'jours marqués', stw:'semaines de stage', anki:'cartes cochées', todos:'tâches', notes:'notes', flash:'flashcards', dl:'échéances', jm:'réglages des J', ign:'items masqués', pin:'collèges épinglés', cur:'collège en cours', mf:'fiches (surlignages, notes)', work:'temps de travail' };
 /* [clé, libellé, plancher] : on ne compare qu'à partir de ce nombre d'éléments sur l'appareil */
 var LOSS_KEYS = [['tours', 'tours', 5], ['plan', 'créneaux de planning', 5], ['days', 'jours marqués (garde, repos, stage…)', 3], ['stw', 'semaines de stage', 2], ['anki', 'cartes cochées', 5], ['notes', 'notes', 3], ['dl', 'échéances', 2], ['mf', 'éléments de fiches', 50]];
 var holdWrites = false, needPush = false, lossAsking = false, snapMem = null;
@@ -10592,7 +10919,7 @@ function hasData(k, v){
 /* Données en ligne passées par tous les nettoyeurs, avec les noms courts de dataObj */
 function cleanData(d){
   d = d && typeof d === 'object' ? d : {};
-  return { tours:sanitize(d.tours), plan:sanitizePlan(d.plan), days:sanitizeDays(d.days), stw:sanitizeStw(d.stw), anki:sanitizeAnki(d.anki), todos:sanitizeTodos(d.todos), notes:sanitizeNotes(d.notes), dl:sanitizeDeadlines(d.dl), jm:sanitizeJm(d.jm), ign:sanitizeIgn(d.ign), pin:sanitizePins(d.pin), cur:sanitizeCur(d.cur), mf:sanitizeMf(d.mf), work:sanitizeWork(d.work) };
+  return { tours:sanitize(d.tours), plan:sanitizePlan(d.plan), days:sanitizeDays(d.days), stw:sanitizeStw(d.stw), anki:sanitizeAnki(d.anki), todos:sanitizeTodos(d.todos), notes:sanitizeNotes(d.notes), flash:sanitizeFlash(d.flash), dl:sanitizeDeadlines(d.dl), jm:sanitizeJm(d.jm), ign:sanitizeIgn(d.ign), pin:sanitizePins(d.pin), cur:sanitizeCur(d.cur), mf:sanitizeMf(d.mf), work:sanitizeWork(d.work) };
 }
 /* Ce qu'on perdrait en remplaçant `mine` par `theirs` (tous deux passés par cleanData) */
 function lossOf(mine, theirs){
@@ -10803,7 +11130,7 @@ function leave(){
   uid = null; ref = null; ready = false; remoteStamp = null; clearTimeout(loadTimer);
   holdWrites = false; needPush = false; lossAsking = false; snapMem = null;   /* LS_SNAP-<uid> reste volontairement */
   tourSeen = false; isAdmin = false; admBtn.hidden = true; admClose(true); tourEnd('quiet'); annEl.hidden = true;
-  [LS, LS_PLAN, LS_DAYS, LS_STW, LS_ANKI, LS_TODO, LS_NOTES, LS_DL, LS_JM, LS_IGN, LS_PIN, LS_CUR, LS_MF, LS_SKIP, LS_PV, LS_CU, LS_CFG, LS_SORT, LS_REF, 'medisam-pomo-custom', LS_WORK, LS_LIVE].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  [LS, LS_PLAN, LS_DAYS, LS_STW, LS_ANKI, LS_TODO, LS_NOTES, LS_FLASH, LS_DL, LS_JM, LS_IGN, LS_PIN, LS_CUR, LS_MF, LS_SKIP, LS_PV, LS_CU, LS_CFG, LS_SORT, LS_REF, 'medisam-pomo-custom', LS_WORK, LS_LIVE].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
   wkReset();
 }
 
@@ -12181,7 +12508,7 @@ admEl.addEventListener('click', function(e){
   if(a === 'cache' || a === 'reset'){
     if(admArm !== t){ admDisarm(); t.dataset.t0 = t.textContent; t.textContent = 'Confirmer ?'; t.classList.add('armed'); admArm = t; admArmT = setTimeout(admDisarm, 4000); return; }
     admDisarm();
-    if(a === 'cache'){ [LS, LS_PLAN, LS_DAYS, LS_STW, LS_ANKI, LS_TODO, LS_NOTES, LS_DL, LS_JM, LS_IGN, LS_PIN, LS_CUR, LS_MF, LS_SKIP, LS_PV, LS_CU].forEach(function(k){ try{ localStorage.removeItem(k); }catch(er){} }); location.reload(); return; }
+    if(a === 'cache'){ [LS, LS_PLAN, LS_DAYS, LS_STW, LS_ANKI, LS_TODO, LS_NOTES, LS_FLASH, LS_DL, LS_JM, LS_IGN, LS_PIN, LS_CUR, LS_MF, LS_SKIP, LS_PV, LS_CU].forEach(function(k){ try{ localStorage.removeItem(k); }catch(er){} }); location.reload(); return; }
     var who = admSel; if(!who) return; t.disabled = true;
     admRpc('admin_reset_progress', { target:who.id }).then(function(){ admToast('Progression réinitialisée'); admBack(); admLoad(); }, function(){ t.disabled = false; admToast('Échec, réessaie'); });
     return;
@@ -12717,7 +13044,7 @@ window.MEDISAM_API = {
   },
   errOf: function(key){ return errOf(key); },
   errPlain: function(h){ return errPlain(h); },
-  errSet: function(key, txt){ if(txt) state.notes['e:' + key] = String(txt).slice(0, 400000); else delete state.notes['e:' + key]; persist(); try{ renderList(); }catch(e){} },
+  errSet: function(key, txt){ if(txt) state.notes['e:' + key] = String(txt).slice(0, ERR_CAP); else delete state.notes['e:' + key]; persist(); try{ renderList(); }catch(e){} },
   toast: function(m){ toast(m); },
   confirm: function(title, text, ok, fn){ cxAsk({ title:title, text:text, ok:ok, no:'Annuler', danger:true, onOk:fn }); }
 };
@@ -12730,7 +13057,6 @@ if(window.MFiche){
 function openFiche(key, from){ if(window.MFiche && window.MFiche.has(key)) window.MFiche.open(key, from); }
 function mfMention(key){ return window.MFiche ? window.MFiche.mention(key) : ''; }
 var ICON_BOOK_S = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.2c1.9-.5 3.7-.2 5.5.9v9c-1.8-1.1-3.6-1.4-5.5-.9z"/><path d="M13.5 3.2c-1.9-.5-3.7-.2-5.5.9v9c1.8-1.1 3.6-1.4 5.5-.9z"/></svg>';
-function fcueHTML(key){ return ''; }
 function dashGreet(){
   var n = String((typeof cfg !== 'undefined' && cfg.fn) || '').trim(), h = new Date().getHours(), g = (h >= 18 || h < 5) ? 'Bonsoir' : 'Bonjour';
   return n ? g + ' ' + esc(n.charAt(0).toUpperCase() + n.slice(1)) : g;
@@ -12934,6 +13260,7 @@ function ckIndex(){
   add('Actions', 'Réglages', 'Profil, affichage, révisions, données', 'set', function(){ setSettings(true); }, 'paramètres parametres préférences');
   add('Actions', 'Statistiques', 'Maîtrise, rythme, items de référence', 'act', function(){ stShow(true); }, 'stats rythme');
   add('Actions', 'Carnet d’erreurs', 'Ce que j’ai raté', 'err', function(){ erShow(true, 'all'); }, 'erreurs');
+  add('Actions', 'Mode Partiels', 'Date, ordre des collèges, À faire aujourd’hui', 'act', function(){ ptShow(true); }, 'partiels examens épreuves révisions préparer');
   add('Actions', 'Heatmap des items', 'Une case par item de référence', 'col', function(){ hmShow(true); }, 'carte chaleur');
   add('Actions', 'Basculer clair / sombre', 'Apparence', 'act', function(){ var b = $('theme-btn'); if(b) b.click(); }, 'thème theme nuit jour mode');
   add('Actions', 'Revoir le tutoriel', 'Visite guidée', 'act', function(){ tourStart(true); }, 'aide');
@@ -14406,8 +14733,877 @@ function hmShow(on, arg){
   }
 }
 
+/* ======================================================================
+   §J44 — Mode Partiels (index149 ; validation dans le planning : index150 ; glisser-déposer des blocs : index151)
+   Gère : la carte « Partiels » du Tableau de bord (.pt-dc, bouton [data-pt-open] ; elle a remplacé le bouton d'en-tête #pt-open en index151) et
+   une page plein écran (#pt-page, créée ici en JS) à 3 vues :
+     « setup »  assistant : date UNIQUE des partiels, jours de révision finale, capacité par jour, collèges au programme ;
+     « home »   vue d'ensemble : J-xx, jours de travail, charge à tenir + verdict, planning par blocs (un bloc par collège, dans l'ordre
+                choisi), « À faire aujourd'hui » (avec sa jauge et le bouton Valider), une carte par collège (barre À fond / Survol / Sauté) ;
+     « col »    tri des items d'un collège en 3 niveaux (À fond / Survol / Sauté), actions en lot, bouton « Valider » par item.
+   Données : state.jm.pt = { date:'AAAA-MM-JJ' (une seule date pour tous les partiels), cols:[id de collège, dans l'ordre de passage],
+     lv:{ clé d'item : 'f'|'s'|'x' } (niveaux choisis À LA MAIN seulement ; absent = niveau automatique),
+     since:'AAAA-MM-JJ' (jour où le mode a été commencé : sert à savoir si un survol a été fait depuis),
+     fin: jours de révision finale (0-14), cap: capacité en « items équivalents » par jour (1-30) }.
+     Rangé DANS state.jm, comme state.jm.pe (index60) : il voyage avec jm (localStorage, base en ligne, sauvegarde .json) sans nouveau champ de state,
+     donc sans la règle des 7 endroits. ptDef / sanitizePt sont en §J6 (à côté de peDef / sanitizePe).
+   Règles voulues par Sam :
+     - 22 nov. : toutes les épreuves tombent le même jour (une seule date) ; « Survol » ne compte PAS comme un tour.
+     - 23 nov. (index151) : « j'aime pas l'animation, on la change » (l'iris devient un fondu doux) et « on change l'emplacement du bouton » (carte du
+       Tableau de bord, plus de bouton dans l'en-tête) ; « glisser-déposer pour modifier l'ordre » sur la bande des blocs ; « quand je valide un cours à fond en bien compris,
+       il passe automatiquement en survolé : règle ça » (voir ptAuto).
+     - 23 nov. : « oublie le + du survol » (la marque « + » et state.jm.pt.sv n'existent plus) ; « valider les items quand on les a faits, et qu'ils
+       se mettent tout seul dans le planning ».
+   VALIDER (index150) : le bouton ✓ d'un item (« À faire aujourd'hui » et tri des items) pose l'item, déjà validé, dans le planning d'AUJOURD'HUI
+     (state.plan[aujourd'hui], { k, x:1, d, a }) : mêmes champs que jm-done / plValidateFinal (§J22), donc la carte se comporte comme les autres.
+     - À fond : fenêtre « Comment s'est passé ce tour ? » (#pt-feel, mêmes boutons que #pf du planning) puis VRAI tour dans state.tours (a:1).
+       Si un tour est déjà noté aujourd'hui pour l'item : carte validée sans nouveau tour (a:0).
+     - Survol : un seul clic, carte validée SANS tour (a:0) : le survol ne compte toujours pas comme un tour.
+     - si l'item est déjà dans le planning du jour (carte non validée, sans suite c/s), c'est cette carte qui est validée : pas de doublon.
+       Jour plein (40 cartes) : refus. Item « Sauté » : pas de bouton.
+     - repasser sur le bouton pressé = annuler (comme « Annuler la validation » du planning : le tour ajouté est retiré, la carte redevient « à faire »).
+     - tout passe par mutate() (§J7) : le toast « Annuler » restaure tours + planning, et renderAll appelle ptLive qui remet la page à jour.
+   Un survol est « fait » (ptUnit = 0) quand une carte VALIDÉE du planning est datée d'après since (ptDM, recalculée par ptDoneMap), ou quand
+     un tour posé depuis since n'est pas « Difficile ». « À fond » se calcule toujours depuis les tours.
+   Niveau automatique (ptAuto) tant que rien n'est choisi : À fond, SAUF si le dernier tour est « Bien compris » ET daté d'AVANT since (déjà appris
+     avant le mode Partiels : une passe rapide suffit) → Survol. Un tour fait depuis since reste donc « À fond » (index151 : avant, valider à fond en
+     « Bien compris » basculait aussitôt l'item en Survol). Rien n'est stocké : le niveau se déduit des tours, donc « Annuler » le remet tout seul.
+   GLISSER-DÉPOSER (index151) : sur la bande #pt-strip, un bloc de collège se saisit à la souris, au doigt ou au stylet (événements pointeur, seuil
+     5 px souris / 8 px tactile, touch-action:pan-y pour garder le défilement vertical). Pendant le glissement le bloc suit le pointeur, les autres
+     se décalent en direct (transform) ; au relâchement le bloc se pose dans sa case, puis ptMoveTo écrit P.cols, ptSave, ptHomeFill et ptFlip
+     anime les cartes. Toast « Annuler » ; Échap ou interruption = retour à l'ordre d'avant, sans rien écrire. Clavier : Maj + flèche gauche / droite
+     sur un bloc ; les flèches ↑ ↓ des cartes restent. Le clic qui suit un glissement est avalé (ptNoClick) pour ne pas ouvrir le collège.
+   Travail restant d'un item (ptUnit, en « items équivalents ») : sauté 0 ; survol 0,4 (0 une fois fait) ; à fond jamais vu 1,5 (cours + relecture) ;
+     à fond vu 1 fois 0,5 ; à fond ≥ 2 tours : 0 si le dernier est « ok », sinon 0,5.
+   « À faire aujourd'hui » (ptAgenda) : items validés aujourd'hui (en haut, cochés), puis les suivants, collège par collège dans l'ordre choisi,
+     jusqu'à la capacité du jour ; une jauge compte le travail fait (ptCredit) ; objectif atteint → bouton « Continuer » (ptMore).
+   Jours de travail : d'aujourd'hui jusqu'à la veille de la révision finale (date − fin jours) ; gardes et repos exclus ; jour de stage pesé 0,4
+     (comme peDays / jmDayW). Charge = travail restant ÷ jours pondérés, comparée à la capacité : ≤ 85 % « Tenable », ≤ 110 % « Serré », sinon « Trop chargé ».
+   Blocs : les jours pondérés sont répartis entre les collèges, dans l'ordre choisi, proportionnellement à leur travail restant. Le plan par blocs se
+     RECALCULE à chaque affichage (ptPlan) : rien n'est stocké, valider un item fait donc avancer tout seul les blocs.
+   Utilise : §J5 (today, parse, esc, keyOf, ITEM_BY_KEY, cap), §J6 (state, toursOf, lastDate, persist, ICON_CHECK, MAX, STAT), §J7 (mutate), §J11 (addDays, kindOf,
+     isStageDay), §J16 (dlDays, fmtDl), §J3 (COL_SHORT, collegeOfKey), §J18 (agoLabel), §J19 (toast), §J29 (reducedFx, EZ_SPRING, fxAdd, dlgOpen, dlgClose),
+     §J30 (stGo), ICON_L / ICON_X
+   Utilisé par : renderAll (ptBtnRefresh + ptLive), todayHTML (§J11, ptDashHTML), la palette ⌘K (ptShow), les cartes [data-pt-open] (écouteur de ce module)
+   ⚠ POINTS FRAGILES
+     - Tout le code d'écran lit state.jm.pt À CHAQUE FOIS via ptP() : sanitizeJm remplace l'objet à chaque rafraîchissement en ligne, ne jamais garder P.
+     - ptUnit dépend de ptDM : toujours passer par ptPlan / ptRender / ptLive (qui la recalculent) avant d'appeler ptStats ou ptUnit.
+     - ptLive est appelée à CHAQUE renderAll (synchro en ligne, annulation d'un toast, planning modifié ailleurs) : ptHomeFill ne réécrit que les blocs
+       dont le HTML a changé (cache ptHC). Ne jamais appeler mutate / persist depuis ptLive (boucle).
+     - Glisser-déposer : ptDrag garde les positions de départ des blocs (relatives à la bande) ; ptLive ne réécrit PAS la bande pendant un glissement ;
+       ptRender / ptShow(false) l'annulent (ptDragClean). Ne jamais mettre de transform ni de transition permanente sur .pt-blk sans relire ptDragStart.
+     - ptCommit : la carte du jour est cherchée avec ptTodaySlot ; les cartes avec suite (c / s) ne sont pas réutilisées.
+     - L'annulation de la méthode des J (toast « Annuler » de jmApply, 7 s) restaure un instantané de state.jm ENTIER, partiels compris : changer ses
+       réglages de partiels pendant ces 7 secondes puis annuler les remet en arrière. Cas limite assumé.
+     - Une ancienne page (index148 ou avant) restée ouverte sur un autre appareil réécrit jm SANS pt (son sanitizeJm ignore la clé) : les réglages de
+       partiels disparaîtraient. Fermer les anciennes pages après la mise à jour.
+     - Les clés d'items (« 226@pneumo ») contiennent « @ » : toujours comparer dataset.k à la main, jamais l'écrire dans un sélecteur CSS.
+     - Ouverture / fermeture = fondu doux (ptIris, nom gardé) : opacité + léger zoom de #pt-page ; reducedFx() = affichage direct.
+     - La carte du Tableau de bord (ptDashHTML) est réécrite avec todayHTML ; ptBtnRefresh la remet à jour sur place (outerHTML) quand les données
+       changent sans que le Tableau de bord soit redessiné (ptSave) : ptDashLast garde le dernier HTML pour ne rien réécrire quand rien n'a changé.
+     - html.pt-on relève les fenêtres .cf (z-index 95) et le toast (90) au-dessus de la page (75) : #pt-feel et les confirmations restent visibles.
+   ====================================================================== */
+var ptIsOpen = false, ptView = 'home', ptColId = '', ptFlt = 'all', ptFrom = null, ptAnim = null, ptFreshT = 0, ptNavT = 0;
+var ptDM = {}, ptHC = {}, ptMore = 0, ptFeelK = '', ptFeelBack = null, ptBusy = false, ptDrag = null, ptDragT = 0, ptNoClick = 0;
+var PT_LAB = { f:'À fond', s:'Survol', x:'Sauté' };
+var PT_FLAG = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5V2.8"/><path d="M4.5 3.6h8.6l-1.9 3.1 1.9 3.1H4.5"/></svg>';
+var PT_GEAR = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>';
+var ptFmtLong = new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+
+/* ---------- Données et calculs ---------- */
+function ptP(){ return state.jm.pt; }
+function ptCol(id){ for(var i = 0; i < COLLEGES.length; i++) if(COLLEGES[i].id === id) return COLLEGES[i]; return null; }
+function ptShort(c){ return cap(COL_SHORT[c.id] || c.id); }
+function ptD(s){ return s ? fmtDl.format(parse(s)) : ''; }
+function ptF1(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
+function ptRank(i){ return i === 0 ? '1er' : (i + 1) + 'e'; }
+function ptCfgOk(){ var P = ptP(); return !!(P.date && P.cols.length); }
+function ptAuto(k){ var t = toursOf(k); if(!t.length) return 'f'; var l = t[t.length - 1]; return (l.s === 'ok' && l.d < ptSince()) ? 's' : 'f'; }
+function ptLevel(k){ var v = ptP().lv[k]; return (v === 'f' || v === 's' || v === 'x') ? v : ptAuto(k); }
+function ptSince(){ var P = ptP(); return P.since || today(); }
+/* clé d'item -> date de la dernière carte VALIDÉE du planning, depuis since (survols validés ici, tours validés ici ou dans le planning) */
+function ptDoneMap(){
+  var m = {}, s0 = ptSince();
+  Object.keys(state.plan).forEach(function(day){
+    if(day < s0) return;
+    state.plan[day].forEach(function(x){ if(x.k && x.x){ var d = x.d || day; if(!m[x.k] || d > m[x.k]) m[x.k] = d; } });
+  });
+  return m;
+}
+function ptSurvolDone(k){
+  if(ptDM[k]) return true;
+  var t = toursOf(k), l = t[t.length - 1];
+  return !!(l && l.d >= ptSince() && l.s !== 'low');
+}
+/* l'item a été validé (carte du planning) ou a un tour à cette date */
+function ptDoneOn(k, d){ return ptDM[k] === d || lastDate(k) === d; }
+function ptUnit(k){
+  var lv = ptLevel(k); if(lv === 'x') return 0;
+  if(lv === 's') return ptSurvolDone(k) ? 0 : .4;
+  var t = toursOf(k), n = t.length;
+  if(n === 0) return 1.5;
+  if(n === 1) return .5;
+  return t[n - 1].s === 'ok' ? 0 : .5;
+}
+/* travail compté pour un item validé aujourd'hui (jauge du jour) : survol 0,4 ; à fond : 1,5 si c'est son 1er tour, sinon 0,5 */
+function ptCredit(k){
+  if(ptLevel(k) === 's') return .4;
+  var t = toursOf(k), t0 = today();
+  for(var i = 0; i < t.length; i++) if(t[i].d === t0) return i === 0 ? 1.5 : .5;
+  return .5;
+}
+function ptStats(c){
+  var r = { n:c.items.length, f:0, s:0, x:0, U:0, seen:0 };
+  c.items.forEach(function(it){
+    var k = keyOf(it), lv = ptLevel(k);
+    r[lv]++; r.U += ptUnit(k);
+    if(toursOf(k).length) r.seen++;
+  });
+  return r;
+}
+/* jour (parmi days, pondérés) où le cumul de poids atteint w ; isEnd : dernier jour d'un bloc, sinon premier */
+function ptDayAt(days, w, isEnd){
+  if(!days.length) return '';
+  var c = 0;
+  for(var i = 0; i < days.length; i++){ c += days[i].w; if(isEnd ? c >= w - 1e-9 : c > w + 1e-9) return days[i].d; }
+  return days[days.length - 1].d;
+}
+function ptPlan(){
+  ptDM = ptDoneMap();
+  var P = ptP(), t0 = today();
+  var R = { ok:false, dl:0, finStart:'', days:[], nDays:0, W:0, cols:[], U:0, cap:P.cap, per:0, ratio:0, tone:'ok', excess:0 };
+  if(!P.date) return R;
+  R.ok = true; R.dl = dlDays(P.date); R.finStart = addDays(P.date, -P.fin);
+  for(var d = t0, g = 0; d < R.finStart && g < 500; d = addDays(d, 1), g++){
+    if(kindOf(d)) continue;                                   /* garde, repos : aucun travail */
+    R.days.push({ d:d, w:isStageDay(d) ? .4 : 1 });
+  }
+  R.nDays = R.days.length;
+  R.W = R.days.reduce(function(a, x){ return a + x.w; }, 0);
+  P.cols.forEach(function(id){ var c = ptCol(id); if(c) R.cols.push({ id:id, c:c, st:ptStats(c), start:'', end:'' }); });
+  R.U = R.cols.reduce(function(a, x){ return a + x.st.U; }, 0);
+  var capTot = P.cap * R.W;
+  R.ratio = capTot > 0 ? R.U / capTot : (R.U > 0 ? 9 : 0);
+  R.per = R.W > 0 ? R.U / R.W : (R.U > 0 ? 99 : 0);
+  R.excess = Math.max(0, R.U - capTot);
+  R.tone = (R.U === 0 || R.ratio <= .85) ? 'ok' : R.ratio <= 1.1 ? 'mid' : 'low';
+  var acc = 0;
+  R.cols.forEach(function(x){
+    var sh = R.U > 0 ? x.st.U / R.U : 1 / R.cols.length;
+    x.start = ptDayAt(R.days, acc * R.W, false); x.end = ptDayAt(R.days, (acc + sh) * R.W, true); acc += sh;
+  });
+  return R;
+}
+/* tours validés par jour sur les 14 derniers jours (stages compris) : un repère réel à côté de la capacité choisie */
+function ptPace(){
+  var t0 = today(), from = addDays(t0, -13), n = 0;
+  Object.keys(state.tours).forEach(function(k){ state.tours[k].forEach(function(x){ if(x.d >= from && x.d <= t0) n++; }); });
+  return n / 14;
+}
+/* « À faire aujourd'hui » : ce qui est déjà validé aujourd'hui (coché, en haut), puis les premiers items à travailler, collège par collège dans l'ordre
+   choisi, jusqu'à la capacité du jour. ptMore ajoute une capacité de plus à chaque « Continuer ». */
+function ptAgenda(R){
+  var P = ptP(), t0 = today(), A = { head:'À faire aujourd’hui', note:'', rows:[], done:[], doneU:0, budget:0, more:false };
+  if(R.dl < 0){ A.head = 'Les partiels sont passés'; return A; }
+  if(R.dl === 0){ A.head = 'C’est aujourd’hui'; return A; }
+  var fin = t0 >= R.finStart;
+  if(fin) A.head = 'Révision finale';
+  else if(kindOf(t0)){ A.note = 'Jour de ' + (kindOf(t0) === 'g' ? 'garde' : 'repos') + ' : rien de prévu.'; return A; }
+  A.budget = P.cap * ((!fin && isStageDay(t0)) ? .4 : 1) + ptMore * P.cap;
+  R.cols.forEach(function(x){
+    x.c.items.forEach(function(it){
+      var k = keyOf(it); if(!ptDoneOn(k, t0)) return;
+      var u = ptCredit(k); A.doneU += u; A.done.push({ it:it, k:k, u:u, c:x.c, done:1 });
+    });
+  });
+  var used = A.doneU;
+  R.cols.forEach(function(x){
+    var its = x.c.items.filter(function(it){ var k = keyOf(it); return ptUnit(k) > 0 && !ptDoneOn(k, t0); });
+    its.sort(function(a, b){ return (ptLevel(keyOf(a)) === 'f' ? 0 : 1) - (ptLevel(keyOf(b)) === 'f' ? 0 : 1); });
+    its.forEach(function(it){
+      if(used >= A.budget - 1e-9 && (A.rows.length || A.doneU > 0)) return;
+      var k = keyOf(it), u = ptUnit(k); used += u;
+      A.rows.push({ it:it, k:k, u:u, c:x.c });
+    });
+  });
+  if(A.rows.length) A.note = fin ? 'Plus de nouveau cours : relis et survole.' : (isStageDay(t0) ? 'Jour de stage : plus léger.' : '');
+  else if(A.doneU > 0 && ptRemaining(R) > 0){ A.note = 'Objectif du jour atteint.'; A.more = true; }
+  else A.note = A.doneU > 0 ? 'Tout est fait.' : 'Rien à faire pour le moment.';
+  return A;
+}
+/* travail restant hors items déjà validés aujourd'hui */
+function ptRemaining(R){
+  var t0 = today(), u = 0;
+  R.cols.forEach(function(x){ x.c.items.forEach(function(it){ var k = keyOf(it); if(!ptDoneOn(k, t0)) u += ptUnit(k); }); });
+  return u;
+}
+
+/* ---------- Valider un item : carte validée dans le planning d'aujourd'hui (+ vrai tour si « À fond ») ---------- */
+function ptTodaySlot(k){
+  var a = state.plan[today()] || [], r = { open:null, done:null };
+  for(var i = 0; i < a.length; i++){
+    if(a[i].k !== k) continue;
+    if(a[i].x) r.done = a[i]; else if(!r.open && !a[i].c && !a[i].s) r.open = a[i];
+  }
+  return r;
+}
+function ptOkSync(b, on){
+  b.setAttribute('aria-pressed', String(!!on));
+  b.setAttribute('aria-label', on ? 'Annuler la validation' : 'Valider');
+  b.title = on ? 'Validé aujourd’hui : annuler' : 'Valider : je l’ai fait';
+  var sp = b.querySelector('span'); if(sp) sp.textContent = on ? 'Fait' : 'Valider';
+}
+function ptOkHTML(k, on){
+  return '<button type="button" class="pt-ok" data-pt="ok" data-k="'+esc(k)+'" aria-pressed="'+(!!on)+'" aria-label="'+(on ? 'Annuler la validation' : 'Valider')+'" title="'+(on ? 'Validé aujourd’hui : annuler' : 'Valider : je l’ai fait')+'">'+ICON_CHECK+'<span>'+(on ? 'Fait' : 'Valider')+'</span></button>';
+}
+function ptTick(k){
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-page .pt-ok'), function(b){ if(b.dataset.k === k){ ptOkSync(b, true); fxAdd(b, 'pt-bump'); } });
+}
+function ptValidate(k, from){
+  if(ptBusy || !ITEM_BY_KEY[k]) return;
+  var t0 = today(), lv = ptLevel(k), sl = ptTodaySlot(k), tt = toursOf(k);
+  if(lv === 'x') return;
+  if(sl.done){ toast('Déjà validé aujourd’hui.'); return; }
+  if(!sl.open && (state.plan[t0] || []).length >= 40){ toast('Ton planning d’aujourd’hui est plein (40 cartes).'); return; }
+  if(lv === 's' || tt.some(function(x){ return x.d === t0; })){
+    ptBusy = true; ptTick(k);
+    setTimeout(function(){ ptBusy = false; ptCommit(k, ''); }, reducedFx() ? 0 : 300);
+    return;
+  }
+  if(tt.length >= MAX){ toast('Cet item a déjà '+MAX+' tours.'); return; }
+  ptFeelOpen(k, from);
+}
+/* feel = '' : carte validée sans nouveau tour ; 'ok' | 'mid' | 'low' : vrai tour avec ce ressenti */
+function ptCommit(k, feel){
+  var t0 = today(), tt = toursOf(k), adds = !!feel && !tt.some(function(x){ return x.d === t0; });
+  if(adds && tt.length >= MAX){ toast('Cet item a déjà '+MAX+' tours.'); return; }
+  var nth = tt.filter(function(x){ return x.d <= t0; }).length + 1, lv = ptLevel(k);
+  var els = [$('pt-today')], first = ptRects(els);
+  mutate(function(){
+    var a = state.plan[t0] = state.plan[t0] || [], sl = null;
+    for(var i = 0; i < a.length; i++){ if(a[i].k === k && !a[i].x && !a[i].c && !a[i].s){ sl = a[i]; break; } }
+    if(!sl){ sl = { k:k }; a.push(sl); }
+    sl.x = 1; sl.d = t0; sl.a = adds ? 1 : 0;
+    if(adds){
+      var arr = state.tours[k] = state.tours[k] || [];
+      arr.push({ d:t0, s:feel }); arr.sort(function(p, q){ return p.d < q.d ? -1 : p.d > q.d ? 1 : 0; });
+    }
+  }, adds ? 'Tour '+nth+' ajouté dans Items · '+STAT[feel]+' · ajouté au planning'
+          : lv === 's' ? 'Survol validé · ajouté au planning' : 'Validé dans le planning (tour du jour déjà noté)');
+  ptFlip(els, first);
+}
+function ptUnvalidate(k){
+  var sl = ptTodaySlot(k).done;
+  if(!sl){ toast('Ce tour n’a pas été validé depuis le planning : retire-le depuis Items.'); return; }
+  mutate(function(){
+    if(sl.a){
+      var ta = state.tours[k] || [];
+      for(var j = ta.length - 1; j >= 0; j--){ if(ta[j].d === sl.d){ ta.splice(j, 1); break; } }
+      if(!ta.length) delete state.tours[k];
+    }
+    sl.x = 0; delete sl.d; delete sl.a;
+  }, 'Validation annulée');
+}
+function ptFeelOpen(k, from){
+  var d = $('pt-feel'); if(!d) return;
+  ptFeelK = k; ptFeelBack = from || document.activeElement;
+  d.querySelector('.cf-box').setAttribute('data-h', collegeOfKey(k).hue);
+  $('pt-feel-n').textContent = ITEM_BY_KEY[k][1];
+  dlgOpen(d);
+  var b = d.querySelector('[data-ptf="ok"]'); if(b) b.focus({ preventScroll:true });
+}
+function ptFeelClose(feel){
+  var k = ptFeelK; ptFeelK = '';
+  dlgClose($('pt-feel'));
+  if(feel && k) ptCommit(k, feel);
+  var b = ptFeelBack; ptFeelBack = null;
+  if(!feel && b && b.isConnected && b.focus) b.focus({ preventScroll:true });
+}
+/* remet la page à jour quand les données changent sans elle (annulation d'un toast, synchro en ligne, planning modifié ailleurs) : appelée par renderAll */
+function ptLive(){
+  if(!ptIsOpen) return;
+  ptDM = ptDoneMap();
+  if(ptView === 'home'){ if(!(ptDrag && ptDrag.on)) ptHomeFill(); }
+  else if(ptView === 'col'){ var c = ptCol(ptColId); if(c) ptColSync(c); }
+}
+/* carte « Partiels » du Tableau de bord (index151, remplace le bouton d'en-tête) : un seul bouton [data-pt-open], tout le contenu en dedans */
+var ptDashLast = '';
+function ptDashHTML(){
+  var h = '';
+  try{
+    var flag = PT_FLAG, ex = ' aria-haspopup="dialog" aria-expanded="'+ptIsOpen+'"';
+    if(!ptCfgOk()){
+      h = '<button type="button" class="pt-dc" data-pt-open'+ex+'><span class="pt-dc-ic">'+flag+'</span>'+
+        '<span class="pt-dc-t"><b>Préparer mes partiels</b><small>Choisis la date et les collèges : Médisam calcule la charge par jour.</small></span>'+
+        '<span class="pt-dc-go">Commencer'+ICON_R+'</span></button>';
+    } else {
+      var R = ptPlan(), A = ptAgenda(R), P = ptP();
+      var j = R.dl > 0 ? 'J-' + R.dl : R.dl === 0 ? 'Aujourd’hui' : 'Passés';
+      var chip = R.dl < 0 ? '' : R.U === 0 ? 'Tout est prêt' : R.tone === 'ok' ? 'Tenable' : R.tone === 'mid' ? 'Serré' : 'Trop chargé';
+      var pct = A.budget > 0 ? Math.min(100, Math.round(A.doneU / A.budget * 100)) : 0;
+      var mid = A.budget > 0
+        ? '<span class="pt-dc-pg" aria-hidden="true"><i style="width:'+pct+'%"></i></span><small><b>'+ptF1(A.doneU)+'</b> / '+ptF1(A.budget)+' fait aujourd’hui</small>'
+        : '<small>'+esc(A.note || A.head)+'</small>';
+      h = '<button type="button" class="pt-dc" data-pt-open data-t="'+R.tone+'"'+ex+' aria-label="Mode Partiels : '+esc(j)+(chip ? ', '+esc(chip) : '')+'. Ouvrir"><span class="pt-dc-ic">'+flag+'</span>'+
+        '<span class="pt-dc-t"><b>Partiels · '+esc(j)+'</b><small>'+esc(ptFmtLong.format(parse(P.date)))+'</small></span>'+
+        '<span class="pt-dc-m">'+mid+'</span>'+(chip ? '<span class="pt-dc-chip">'+esc(chip)+'</span>' : '')+'<span class="pt-dc-go">'+ICON_R+'</span></button>';
+    }
+  }catch(er){ h = ''; }
+  ptDashLast = h; return h;
+}
+/* aria-expanded (et l'anneau de la carte) suit l'ouverture de la page, même si la carte a été réécrite entre-temps */
+function ptDashExp(){ var c = document.querySelector('[data-pt-open]'); if(c) c.setAttribute('aria-expanded', String(ptIsOpen)); }
+function ptBtnRefresh(){
+  var c = document.querySelector('.pt-dc'); if(!c) return;
+  var prev = ptDashLast, h = ptDashHTML();
+  if(h !== prev) c.outerHTML = h;
+}
+function ptSave(){ persist(); ptBtnRefresh(); }
+
+/* ---------- Construction des écrans ---------- */
+function ptMetricsHTML(R){
+  var P = ptP(), j = R.dl > 0 ? 'J-' + R.dl : R.dl === 0 ? 'Aujourd’hui' : 'Passés';
+  var chip = R.U === 0 ? 'Tout est prêt' : R.tone === 'ok' ? 'Tenable' : R.tone === 'mid' ? 'Serré' : 'Trop chargé';
+  var per = (R.W > 0 || R.U === 0) ? ptF1(R.per) : '—';
+  return '<div class="pt-m"><small>Partiels</small><b>'+j+'</b><em>'+esc(ptFmtLong.format(parse(P.date)))+'</em></div>'+
+    '<div class="pt-m"><small>Jours de travail</small><b>'+R.nDays+'</b><em>avant la révision finale · stages comptés à 40 %, gardes et repos retirés</em></div>'+
+    '<div class="pt-m pt-verdict" data-t="'+R.tone+'"><small>Charge à tenir</small><b>'+per+'<i> /jour</i></b><span class="pt-chip">'+chip+'</span>'+
+    '<div class="pt-capr"><span>Capacité</span><div class="pt-stp" role="group" aria-label="Capacité par jour"><button type="button" data-pt="step" data-w="cap" data-d="-1" aria-label="Capacité moins un">−</button><output aria-live="polite">'+P.cap+'</output><button type="button" data-pt="step" data-w="cap" data-d="1" aria-label="Capacité plus un">+</button></div><span>/jour</span></div></div>';
+}
+/* combien d'items « À fond » faut-il passer en « Survol » pour tenir la capacité (gain réel de chacun, les plus lourds d'abord) ; n = -1 si même tout en survol ne suffit pas */
+function ptCut(R){
+  var g = [];
+  R.cols.forEach(function(x){ x.c.items.forEach(function(it){ var k = keyOf(it); if(ptLevel(k) === 'f'){ var d = ptUnit(k) - .4; if(d > 0) g.push(d); } }); });
+  g.sort(function(a, b){ return b - a; });
+  var need = R.excess, n = 0;
+  for(var i = 0; i < g.length && need > 1e-9; i++){ need -= g[i]; n++; }
+  return need > 1e-9 ? -1 : n;
+}
+function ptHintHTML(R){
+  var P = ptP(), pace = ptPace(), h = '';
+  if(R.dl < 0) return 'La date des partiels est passée : change-la dans les réglages (le curseur en haut à droite).';
+  if(R.W === 0 && R.U > 0) return '<b class="t">Aucun jour de travail</b> avant la révision finale : réduis-la dans les réglages ou saute des items.';
+  if(R.U === 0) return '<b class="t">Tout est prêt</b> : il ne reste ni cours à faire ni survol en attente.';
+  if(R.tone === 'ok') h = '<b class="t">Tenable</b> : environ <b>'+ptF1(R.per)+'</b> items équivalents par jour pour une capacité de '+P.cap+'.';
+  else if(R.tone === 'mid') h = '<b class="t">Serré</b> : environ <b>'+ptF1(R.per)+'</b> par jour pour une capacité de '+P.cap+'. Passer quelques cours de « À fond » à « Survol » allège vite.';
+  else {
+    var cut = ptCut(R);
+    h = '<b class="t">Trop chargé</b> : <b>'+ptF1(R.per)+'</b> par jour pour une capacité de '+P.cap+'. '+
+      (cut < 0 ? 'Même tout en « Survol », ce serait trop : saute des items, réduis la révision finale ou monte la capacité.'
+               : 'Il suffirait de passer <b>'+cut+'</b> item'+(cut > 1 ? 's' : '')+' de « À fond » à « Survol » (ou d’en sauter).');
+  }
+  return h + ' <span>Un nouveau cours compte 1,5, une relecture 0,5, un survol 0,4. Ces 14 derniers jours : '+ptF1(pace)+' tour'+(pace >= 1.5 ? 's' : '')+' par jour.</span>';
+}
+function ptStripHTML(R){
+  var P = ptP();
+  var h = R.cols.map(function(x, i){
+    var done = x.st.U === 0, fl = done ? .6 : Math.max(1, (x.start && x.end) ? daysBetween(x.start, x.end) + 1 : 1);
+    return '<button type="button" class="pt-blk'+(done ? ' done' : '')+'" data-h="'+x.c.hue+'" data-id="'+x.id+'" data-pt="col" style="flex:'+fl+' 1 0;--d:'+Math.min(i * 45, 360)+'ms" title="'+esc(x.c.name)+(x.start ? ' · '+ptD(x.start)+' → '+ptD(x.end) : '')+'">'+'<span>'+esc(ptShort(x.c))+'</span></button>';
+  }).join('');
+  if(P.fin > 0) h += '<div class="pt-blk fin" data-id="fin" style="flex:'+P.fin+' 1 0" title="Révision finale : plus de nouveau cours"><span>Révision finale</span></div>';
+  return h + '<div class="pt-flag" data-id="flag">'+PT_FLAG+'<span>Partiels</span></div>';
+}
+function ptAxisHTML(R){
+  var P = ptP();
+  return '<span>Aujourd’hui</span><span>'+(P.fin > 0 && R.W > 0 ? 'Dernier jour de nouveau cours : '+esc(ptD(addDays(R.finStart, -1))) : '')+'</span>';
+}
+function ptTodayRow(r){
+  var lv = ptLevel(r.k), tag = r.done ? 'Fait' : lv === 's' ? 'Survol' : r.u >= 1.5 ? 'Nouveau' : 'Relecture';
+  return '<div class="pt-tr2'+(r.done ? ' done' : '')+'" data-h="'+r.c.hue+'" data-k="'+esc(r.k)+'"><span class="pt-num">'+esc(String(r.it[0]))+'</span>'+
+    '<div class="pt-t"><b>'+esc(r.it[1])+'</b><small><span class="pt-tag">'+tag+'</span>'+esc(ptShort(r.c))+'</small></div>'+
+    '<button type="button" class="pt-op" data-pt="opn" data-k="'+esc(r.k)+'">Ouvrir</button>'+ptOkHTML(r.k, r.done)+'</div>';
+}
+function ptTodayHTML(R){
+  var A = ptAgenda(R), P = ptP(), pct = A.budget > 0 ? Math.min(100, Math.round(A.doneU / A.budget * 100)) : 0;
+  var h = '<div class="pt-th"><h3>'+A.head+'</h3>'+(A.note ? '<span class="pt-tn">'+esc(A.note)+'</span>' : '')+'</div>';
+  if(A.budget > 0 && (A.done.length || A.rows.length))
+    h += '<div class="pt-pg" role="img" aria-label="'+ptF1(A.doneU)+' fait sur '+ptF1(A.budget)+'"><i style="width:'+pct+'%"></i></div><p class="pt-pl"><b>'+ptF1(A.doneU)+'</b> / '+ptF1(A.budget)+' fait aujourd’hui</p>';
+  h += A.done.map(ptTodayRow).join('') + A.rows.map(ptTodayRow).join('');
+  if(A.more) h += '<button type="button" class="pt-btn pt-more" data-pt="more">Continuer : encore '+ptF1(P.cap)+'</button>';
+  return h;
+}
+function ptCardsHTML(R){
+  var last = R.cols.length - 1;
+  var h = R.cols.map(function(x, i){
+    var s = x.st;
+    return '<article class="pt-card" data-h="'+x.c.hue+'" data-id="'+x.id+'" style="--d:'+Math.min(i * 50, 400)+'ms">'+
+      '<div class="pt-ch"><span class="pt-rk">'+ptRank(i)+'</span><button type="button" class="pt-cn" data-pt="col" data-id="'+x.id+'">'+esc(x.c.name)+'</button>'+
+      '<span class="pt-mv"><button type="button" data-pt="mv" data-id="'+x.id+'" data-d="-1" aria-label="Passer avant" aria-disabled="'+(i === 0)+'">↑</button><button type="button" data-pt="mv" data-id="'+x.id+'" data-d="1" aria-label="Passer après" aria-disabled="'+(i === last)+'">↓</button></span></div>'+
+      '<div class="pt-bar" role="img" aria-label="'+s.f+' à fond, '+s.s+' en survol, '+s.x+' sautés"><i class="f" style="flex:'+s.f+' 1 0"></i><i class="s" style="flex:'+s.s+' 1 0"></i><i class="x" style="flex:'+s.x+' 1 0"></i></div>'+
+      '<p class="pt-k">'+s.n+' items · '+s.f+' à fond · '+s.s+' survol · '+s.x+' sauté'+(s.x > 1 ? 's' : '')+'</p>'+
+      '<p class="pt-k2">'+(s.U === 0 ? 'Rien à faire ici' : x.start ? esc(ptD(x.start))+' → '+esc(ptD(x.end)) : '—')+' · '+s.seen+'/'+s.n+' vus'+'</p>'+
+      '<button type="button" class="pt-go" data-pt="col" data-id="'+x.id+'">Trier les items</button></article>';
+  }).join('');
+  if(R.cols.length < COLLEGES.length) h += '<button type="button" class="pt-add" data-pt="setup">+ Ajouter un collège</button>';
+  return h;
+}
+/* les 6 blocs de la vue d'ensemble, par id d'élément */
+function ptHomeParts(R){
+  return { 'pt-metrics':ptMetricsHTML(R), 'pt-hint':ptHintHTML(R), 'pt-strip':ptStripHTML(R), 'pt-axis':ptAxisHTML(R), 'pt-today':ptTodayHTML(R), 'pt-grid':ptCardsHTML(R) };
+}
+function ptHomeHTML(R, p){
+  p = p || ptHomeParts(R);
+  return '<div id="pt-metrics" class="pt-metrics">'+p['pt-metrics']+'</div>'+
+    '<p id="pt-hint" class="pt-hint" data-t="'+R.tone+'">'+p['pt-hint']+'</p>'+
+    '<section aria-label="Planning par blocs"><p class="pt-lbl">Planning par blocs <span>(glisse un bloc pour changer l’ordre)</span></p><div id="pt-strip" class="pt-strip">'+p['pt-strip']+'</div><div id="pt-axis" class="pt-axis">'+p['pt-axis']+'</div></section>'+
+    '<section id="pt-today" class="pt-today" aria-label="À faire aujourd’hui">'+p['pt-today']+'</section>'+
+    '<section aria-label="Collèges au programme"><p class="pt-lbl">Collèges au programme <span>(le 1er passe en premier)</span></p><div id="pt-grid" class="pt-grid">'+p['pt-grid']+'</div></section>';
+}
+/* mise à jour sur place de la vue d'ensemble (sans rejouer les animations d'entrée) : seuls les blocs dont le HTML a changé sont réécrits */
+function ptHomeFill(R, bump){
+  R = R || ptPlan();
+  var p = ptHomeParts(R), pg0 = document.querySelector('#pt-today .pt-pg i'), w0 = pg0 ? pg0.style.width : '';
+  Object.keys(p).forEach(function(id){
+    if(ptHC[id] === p[id]) return;
+    var e = $(id); if(e) e.innerHTML = p[id];
+    ptHC[id] = p[id];
+  });
+  /* la jauge du jour repart de sa largeur précédente (le bloc est réécrit, donc la transition CSS ne jouerait pas) */
+  var pg1 = document.querySelector('#pt-today .pt-pg i');
+  if(pg1 && w0 && w0 !== pg1.style.width && pg1.animate && !reducedFx()) pg1.animate([{ width:w0 }, { width:pg1.style.width }], { duration:650, easing:EZ_SPRING });
+  var hn = $('pt-hint'); if(hn) hn.dataset.t = R.tone;
+  if(bump){ var b = document.querySelector('#pt-metrics .pt-verdict b'); if(b) fxAdd(b, 'pt-bump'); }
+}
+function ptMetaHTML(k, it){
+  var t = toursOf(k), n = t.length;
+  var s = n ? n+' tour'+(n > 1 ? 's' : '')+' · '+agoLabel(lastDate(k)) : 'Jamais vu';
+  s += it.star === 'ref' ? ' · référence' : it.star === 'rel' ? ' · relecture' : '';
+  if(ptLevel(k) === 's' && ptSurvolDone(k)) s += ' · survol fait';
+  if(!ptP().lv[k]) s += ' · auto';
+  return esc(s);
+}
+function ptRowHTML(it, i){
+  var k = keyOf(it), lv = ptLevel(k), pos = lv === 'f' ? 0 : lv === 's' ? 1 : 2;
+  return '<li class="pt-row" data-k="'+esc(k)+'" data-lv="'+lv+'" style="--d:'+Math.min(i * 14, 420)+'ms"><span class="pt-num">'+esc(String(it[0]))+'</span>'+
+    '<div class="pt-t"><b>'+esc(it[1])+'</b><small>'+ptMetaHTML(k, it)+'</small></div>'+
+    ptOkHTML(k, ptDoneOn(k, today()))+
+    '<div class="pt-seg" role="group" aria-label="Niveau de l’item" style="--i:'+pos+'">'+['f', 's', 'x'].map(function(v){ return '<button type="button" data-pt="lv" data-k="'+esc(k)+'" data-v="'+v+'" aria-pressed="'+(lv === v)+'">'+PT_LAB[v]+'</button>'; }).join('')+'</div></li>';
+}
+function ptColHTML(c){
+  var s = ptStats(c), rel = c.items.filter(function(it){ return it.star !== 'ref'; }).length;
+  var flt = ['all', 'f', 's', 'x'], fl = { all:'Tous', f:'À fond', s:'Survol', x:'Sautés' };
+  return '<div class="pt-colv" data-h="'+c.hue+'">'+
+    '<section class="pt-colhead"><p class="pt-lead"><b>À fond</b> : un vrai tour, compté dans ta progression. <b>Survol</b> : une passe rapide, qui ne crée pas de tour. <b>Sauté</b> : tu ne le fais pas. Le niveau « auto » vient de tes tours. Le bouton <b>Valider</b> met l’item dans ton planning d’aujourd’hui, déjà validé.</p>'+
+    '<div class="pt-bar" id="pt-colbar" role="img" aria-label="Répartition des niveaux"><i class="f"></i><i class="s"></i><i class="x"></i></div><p class="pt-k" id="pt-colk"></p>'+
+    '<div class="pt-batch"><button type="button" class="pt-btn" data-pt="bat" data-b="f">Tout à fond</button><button type="button" class="pt-btn" data-pt="bat" data-b="s">Tout en survol</button>'+
+    (rel ? '<button type="button" class="pt-btn" data-pt="bat" data-b="rel">Sauter les items hors référence ('+rel+')</button>' : '')+
+    '<button type="button" class="pt-btn" data-pt="bat" data-b="auto">Remettre en automatique</button></div>'+
+    '<div class="pt-flt" id="pt-flt" role="group" aria-label="Filtrer" style="--i:'+flt.indexOf(ptFlt)+'">'+flt.map(function(v){ return '<button type="button" data-pt="flt" data-v="'+v+'" aria-pressed="'+(ptFlt === v)+'">'+fl[v]+'</button>'; }).join('')+'</div></section>'+
+    '<ul class="pt-list" id="pt-list" data-flt="'+ptFlt+'" style="margin-top:14px">'+c.items.map(ptRowHTML).join('')+'</ul></div>';
+}
+function ptColStatFill(c){
+  c = c || ptCol(ptColId); if(!c) return;
+  var s = ptStats(c), bar = $('pt-colbar'), k = $('pt-colk');
+  if(bar){ var is = bar.children; is[0].style.flexGrow = s.f; is[1].style.flexGrow = s.s; is[2].style.flexGrow = s.x; Array.prototype.forEach.call(is, function(e){ e.style.flexShrink = 1; e.style.flexBasis = '0'; }); }
+  if(k) k.textContent = s.n+' items · '+s.f+' à fond · '+s.s+' survol · '+s.x+' sauté'+(s.x > 1 ? 's' : '')+' · '+s.seen+'/'+s.n+' déjà vus';
+}
+function ptDateNote(){
+  var P = ptP(); if(!P.date) return 'Choisis le jour des partiels.';
+  var n = dlDays(P.date);
+  return n > 0 ? '<b>J-'+n+'</b> · '+esc(ptFmtLong.format(parse(P.date))) : n === 0 ? '<b>C’est aujourd’hui</b>' : 'Cette date est passée.';
+}
+function ptStepHTML(w, v, lab, min, max){
+  return '<div class="pt-fld"><span>'+lab+'</span><div class="pt-stp" role="group" aria-label="'+lab+'"><button type="button" data-pt="step" data-w="'+w+'" data-d="-1" aria-label="Moins">−</button><output id="pt-o-'+w+'" aria-live="polite">'+v+'</output><button type="button" data-pt="step" data-w="'+w+'" data-d="1" aria-label="Plus">+</button></div></div>';
+}
+function ptPickNote(){
+  var P = ptP(), n = 0, u = 0;
+  P.cols.forEach(function(id){ var c = ptCol(id); if(c){ n++; u += c.items.length; } });
+  return n ? n+' collège'+(n > 1 ? 's' : '')+' choisi'+(n > 1 ? 's' : '')+' · '+u+' items' : 'Aucun collège choisi pour l’instant.';
+}
+function ptSetupHTML(){
+  var P = ptP();
+  var picks = COLLEGES.map(function(c, i){
+    var pos = P.cols.indexOf(c.id), seen = c.items.filter(function(it){ return toursOf(keyOf(it)).length; }).length;
+    return '<button type="button" class="pt-pick" data-h="'+c.hue+'" data-id="'+c.id+'" data-pt="pick" aria-pressed="'+(pos > -1)+'" style="--d:'+Math.min(i * 22, 400)+'ms"><i></i><b>'+esc(c.name)+'</b><small>'+c.items.length+' items · '+seen+' déjà vus</small><span class="ck">'+(pos > -1 ? pos + 1 : '')+'</span></button>';
+  }).join('');
+  return '<section class="pt-step"><ul class="pt-leg">'+
+      '<li><b>À fond</b><span>un vrai tour (et une relecture) : il compte dans ta progression.</span></li>'+
+      '<li><b>Survol</b><span>une passe rapide : ne crée pas de tour. Tu le valides d’un clic.</span></li>'+
+      '<li><b>Sauté</b><span>tu ne le fais pas.</span></li>'+
+      '<li><b>Valider</b><span>un item fait se met tout seul dans ton planning du jour, validé.</span></li></ul></section>'+
+    '<section class="pt-step" id="pt-s1"><h3><span>1</span>Quand sont tes partiels ?</h3>'+
+      '<div class="pt-row2"><input type="date" class="pt-date" id="pt-date" value="'+esc(P.date)+'" min="'+addDays(today(), 1)+'" aria-label="Date des partiels"><button type="button" class="pt-btn" data-pt="d30">Dans 30 jours</button><span class="pt-dn" id="pt-dnote">'+ptDateNote()+'</span></div>'+
+      '<p class="pt-help">Tous les partiels sont traités comme tombant le même jour.</p>'+
+      '<div class="pt-row2">'+ptStepHTML('fin', P.fin, 'Révision finale (jours sans nouveau cours)')+ptStepHTML('cap', P.cap, 'Capacité par jour (items équivalents)')+'</div>'+
+      '<p class="pt-help">La capacité sert à dire si ton plan est tenable : un nouveau cours compte 1,5, une relecture 0,5, un survol 0,4. Tu peux la changer à tout moment.</p></section>'+
+    '<section class="pt-step" id="pt-s2"><h3><span>2</span>Quels collèges au programme ?</h3>'+
+      '<div class="pt-row2"><button type="button" class="pt-btn" data-pt="pickall" data-b="started">Ceux que j’ai commencés</button><button type="button" class="pt-btn" data-pt="pickall" data-b="all">Tous</button><button type="button" class="pt-btn" data-pt="pickall" data-b="none">Aucun</button><span class="pt-dn" id="pt-pnote">'+ptPickNote()+'</span></div>'+
+      '<div class="pt-picks" id="pt-picks">'+picks+'</div>'+
+      '<p class="pt-help">Le numéro sur la coche est l’ordre de passage : tu pourras le changer avec les flèches sur la vue d’ensemble.</p></section>'+
+    '<button type="button" class="pt-primary" data-pt="done">Voir la vue d’ensemble</button>';
+}
+function ptRender(){
+  var p = $('pt-page'), top = $('pt-top'), m = $('pt-main'); if(!p || !top || !m) return;
+  ptDragClean(); ptDM = ptDoneMap(); ptHC = {};
+  var P = ptP(), c = ptView === 'col' ? ptCol(ptColId) : null;
+  if(ptView === 'col' && !c) ptView = 'home';
+  if(ptView === 'home' && !ptCfgOk()) ptView = 'setup';
+  var title = 'Partiels', sub = '', back = false, gear = false, html = '';
+  if(ptView === 'setup'){ title = 'Préparer mes partiels'; back = ptCfgOk(); html = ptSetupHTML(); }
+  else if(ptView === 'col'){ title = c.name; sub = 'Tri des items'; back = true; html = ptColHTML(c); }
+  else {
+    var R = ptPlan(), parts = ptHomeParts(R); gear = true; html = ptHomeHTML(R, parts); ptHC = parts;
+    sub = R.dl > 0 ? 'J-'+R.dl+' · '+ptFmtLong.format(parse(P.date)) : R.dl === 0 ? 'C’est aujourd’hui' : 'La date est passée';
+  }
+  top.innerHTML = '<div class="pt-tl">'+(back ? '<button type="button" class="pt-ib" data-pt="back" aria-label="Retour">'+ICON_L+'</button>' : '')+
+    '<div><h2 class="pt-title" id="pt-title">'+esc(title)+'</h2>'+(sub ? '<p class="pt-sub">'+esc(sub)+'</p>' : '')+'</div></div>'+
+    '<div class="pt-tr">'+(gear ? '<button type="button" class="pt-ib" data-pt="setup" aria-label="Réglages des partiels" title="Réglages">'+PT_GEAR+'</button>' : '')+
+    '<button type="button" class="pt-ib" data-pt="close" aria-label="Fermer">'+ICON_X+'</button></div>';
+  m.innerHTML = html;
+  if(ptView === 'col') ptColStatFill(c);
+  p.classList.toggle('pt-noanim', reducedFx());
+  p.classList.add('pt-fresh'); clearTimeout(ptFreshT); ptFreshT = setTimeout(function(){ p.classList.remove('pt-fresh'); }, 1500);
+  p.scrollTop = 0;
+}
+
+/* ---------- Animations : iris d'ouverture / fermeture, changement de vue, FLIP ---------- */
+function ptIris(p, on){
+  if(reducedFx() || !p.animate) return null;
+  return on ? p.animate([{ opacity:0, transform:'scale(.985)' }, { opacity:1, transform:'none' }], { duration:300, easing:EZ_SPRING })
+            : p.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:'scale(.99)' }], { duration:200, easing:'ease-in', fill:'forwards' });
+}
+function ptShow(on, from){
+  var p = $('pt-page'), btn = document.querySelector('[data-pt-open]');
+  if(!p || on === ptIsOpen) return;
+  ptIsOpen = on; if(!on) ptDragClean();
+  if(btn) btn.setAttribute('aria-expanded', String(on));
+  ptDashExp();
+  if(ptAnim){ try{ ptAnim.cancel(); }catch(er){} ptAnim = null; }
+  if(on){
+    ptFrom = from || document.activeElement; ptFlt = 'all'; ptMore = 0;
+    var P0 = ptP(); if(P0.date && !P0.since){ P0.since = today(); ptSave(); }
+    ptView = ptCfgOk() ? 'home' : 'setup'; ptColId = '';
+    ptRender();
+    p.hidden = false; p.classList.add('on'); p.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('td-open-lock', 'pt-on'); document.body.classList.add('td-open-lock');
+    ptAnim = ptIris(p, true);
+    setTimeout(function(){ if(ptIsOpen) p.focus({ preventScroll:true }); }, 80);
+  } else {
+    p.setAttribute('aria-hidden', 'true');
+    var done = function(){
+      if(ptIsOpen) return;
+      if(ptAnim){ try{ ptAnim.cancel(); }catch(er){} ptAnim = null; }
+      p.classList.remove('on'); p.hidden = true;
+      document.documentElement.classList.remove('td-open-lock', 'pt-on'); document.body.classList.remove('td-open-lock');
+      var back = (ptFrom && ptFrom.isConnected && ptFrom.focus) ? ptFrom : document.querySelector('[data-pt-open]');
+      if(back) try{ back.focus({ preventScroll:true }); }catch(er){}
+    };
+    ptAnim = ptIris(p, false);
+    if(ptAnim){ ptAnim.onfinish = done; } else done();
+  }
+}
+/* changement de vue : l'ancienne glisse vers le côté, la nouvelle arrive de l'autre (dir = 1 en avançant, -1 en revenant) */
+function ptGo(view, id, dir){
+  var m = $('pt-main'); if(!m) return;
+  var apply = function(){ ptView = view; ptColId = id || ''; if(view === 'col') ptFlt = 'all'; ptRender(); };
+  if(reducedFx() || !m.animate || !ptIsOpen){ apply(); return; }
+  clearTimeout(ptNavT);
+  var out = m.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:'translateX('+(-28 * dir)+'px)' }], { duration:150, easing:'ease-in', fill:'forwards' });
+  out.onfinish = function(){
+    apply(); out.cancel();
+    m.animate([{ opacity:0, transform:'translateX('+(36 * dir)+'px)' }, { opacity:1, transform:'none' }], { duration:360, easing:EZ_SPRING });
+  };
+}
+function ptRects(els){
+  var map = {};
+  els.forEach(function(e){ if(e) Array.prototype.forEach.call(e.children, function(c){ var id = c.dataset.id || c.dataset.k; if(id) map[e.id + ':' + id] = c.getBoundingClientRect(); }); });
+  return map;
+}
+function ptFlip(els, first){
+  if(reducedFx()) return;
+  els.forEach(function(e){ if(e) Array.prototype.forEach.call(e.children, function(c){
+    var f = first[e.id + ':' + (c.dataset.id || c.dataset.k)]; if(!f || !c.animate) return;
+    var l = c.getBoundingClientRect(), dx = f.left - l.left, dy = f.top - l.top;
+    if(Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    c.animate([{ transform:'translate('+dx+'px,'+dy+'px)' }, { transform:'none' }], { duration:420, easing:EZ_SPRING });
+  }); });
+}
+
+/* ---------- Actions ---------- */
+function ptBack(){
+  if(ptView === 'home' || (ptView === 'setup' && !ptCfgOk())){ ptShow(false); return; }
+  ptGo('home', '', -1);
+}
+/* place le collège id à la position j (0 = premier) ; renvoie false si rien à faire. Flèches des cartes, clavier, glisser-déposer et « Annuler » passent ici. */
+function ptMoveTo(id, j){
+  var P = ptP(), i = P.cols.indexOf(id);
+  if(i < 0 || j < 0 || j >= P.cols.length || i === j) return false;
+  var live = ptIsOpen && ptView === 'home', els = live ? [$('pt-grid'), $('pt-strip')] : [], first = live ? ptRects(els) : null;
+  P.cols.splice(j, 0, P.cols.splice(i, 1)[0]);
+  ptSave();
+  if(live){ ptHomeFill(); ptFlip(els, first); }
+  return true;
+}
+function ptReorder(id, d){ var i = ptP().cols.indexOf(id); if(i >= 0) ptMoveTo(id, i + d); }
+
+/* ---------- Glisser-déposer des blocs de la bande (index151) ---------- */
+function ptStripCols(){ var s = $('pt-strip'); return s ? Array.prototype.filter.call(s.children, function(c){ return c.dataset.pt === 'col'; }) : []; }
+function ptDragDown(e){
+  ptNoClick = 0;
+  if(ptDrag || !ptIsOpen || ptView !== 'home' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  var b = e.target.closest && e.target.closest('#pt-strip .pt-blk[data-pt="col"]'); if(!b) return;
+  ptDrag = { id:b.dataset.id, pid:e.pointerId, x0:e.clientX, y0:e.clientY, touch:e.pointerType !== 'mouse', on:false, settling:false };
+}
+function ptDragStart(){
+  var d = ptDrag, s = $('pt-strip'), bs = ptStripCols();
+  d.ids = bs.map(function(b){ return b.dataset.id; }); d.i0 = d.ids.indexOf(d.id);
+  if(d.i0 < 0 || bs.length < 2 || !s){ ptDrag = null; return false; }
+  var sr = s.getBoundingClientRect(), rs = bs.map(function(b){ return b.getBoundingClientRect(); });
+  d.s = s; d.bs = bs; d.el = bs[d.i0];
+  d.L = rs.map(function(r){ return r.left - sr.left; }); d.W = rs.map(function(r){ return r.width; });
+  d.gap = Math.max(0, d.L[1] - d.L[0] - d.W[0]);
+  d.g = d.x0 - sr.left - d.L[d.i0];                       /* à quel endroit du bloc le pointeur le tient */
+  d.cur = d.i0; d.shown = -1; d.slot = {}; d.on = true;
+  var ez = reducedFx() ? 'none' : 'transform .26s cubic-bezier(.2,.85,.25,1)';
+  bs.forEach(function(b, i){ b.style.transition = i === d.i0 ? 'none' : ez; });
+  s.classList.add('pt-dragging'); d.el.classList.add('pt-drag');
+  var p = $('pt-page'); if(p) p.classList.remove('pt-fresh');
+  try{ s.setPointerCapture(d.pid); }catch(er){}
+  return true;
+}
+function ptDragTrack(e){
+  var d = ptDrag, sr = d.s.getBoundingClientRect(), n = d.bs.length, w = d.W[d.i0];
+  var lo = d.L[0], hi = d.L[n - 1] + d.W[n - 1] - w;
+  var Ld = Math.max(lo, Math.min(hi, e.clientX - sr.left - d.g)), c = Ld + w / 2, idx = 0, j;
+  for(j = 0; j < n; j++){ if(j !== d.i0 && d.L[j] + d.W[j] / 2 < c) idx++; }
+  d.el.style.transform = 'translate('+(Ld - d.L[d.i0])+'px,-3px) scale(1.04)';
+  if(idx === d.shown) return;
+  d.shown = idx; d.cur = idx;
+  var order = []; for(j = 0; j < n; j++) if(j !== d.i0) order.push(j);
+  order.splice(idx, 0, d.i0);
+  var pos = d.L[0]; d.slot = {};
+  order.forEach(function(k){ d.slot[k] = pos; pos += d.W[k] + d.gap; });
+  d.bs.forEach(function(b, k){ if(k === d.i0) return; var dx = d.slot[k] - d.L[k]; b.style.transform = Math.abs(dx) < .5 ? '' : 'translateX('+dx+'px)'; });
+}
+function ptDragMove(e){
+  var d = ptDrag; if(!d || e.pointerId !== d.pid || d.settling) return;
+  var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if(!d.on){
+    if(Math.abs(dx) < (d.touch ? 8 : 5)) return;
+    if(d.touch && Math.abs(dy) > Math.abs(dx)){ ptDrag = null; return; }     /* geste vertical : c'est un défilement */
+    if(!ptDragStart()) return;
+  }
+  e.preventDefault(); ptDragTrack(e);
+}
+/* retire tout ce que le glissement a posé sur la page (classes, transforms), sans rien écrire */
+function ptDragClean(){
+  var d = ptDrag; clearTimeout(ptDragT); ptDragT = 0; if(!d) return;
+  if(d.s){ d.s.classList.remove('pt-dragging'); try{ d.s.releasePointerCapture(d.pid); }catch(er){} }
+  (d.bs || []).forEach(function(b){ b.style.transition = ''; b.style.transform = ''; b.classList.remove('pt-drag'); });
+  ptDrag = null;
+}
+function ptDragEnd(commit){
+  var d = ptDrag; if(!d || d.settling) return;
+  if(!d.on){ ptDrag = null; return; }
+  d.settling = true; ptNoClick = Date.now() + 450;
+  try{ d.s.releasePointerCapture(d.pid); }catch(er){}
+  var P = ptP(), still = P.cols.join('|') === d.ids.join('|'), move = commit && still && d.cur !== d.i0, fast = reducedFx();
+  var ez = fast ? 'none' : 'transform .22s cubic-bezier(.2,.85,.25,1)';
+  d.bs.forEach(function(b, k){
+    b.style.transition = ez;
+    if(move) b.style.transform = k === d.i0 ? 'translateX('+(d.slot[k] - d.L[k])+'px)' : (Math.abs(d.slot[k] - d.L[k]) < .5 ? '' : 'translateX('+(d.slot[k] - d.L[k])+'px)');
+    else b.style.transform = '';
+  });
+  var id = d.id, from = d.i0, to = d.cur;
+  var finish = function(){
+    if(ptDrag !== d) return;
+    if(!move){ ptDragClean(); if(ptIsOpen && ptView === 'home') ptHomeFill(); return; }
+    var els = [$('pt-grid'), $('pt-strip')], first = ptRects(els);       /* positions vues : bloc posé dans sa case */
+    ptDragClean();
+    var P2 = ptP(), i = P2.cols.indexOf(id);
+    if(i < 0 || to >= P2.cols.length){ if(ptIsOpen && ptView === 'home') ptHomeFill(); return; }
+    P2.cols.splice(to, 0, P2.cols.splice(i, 1)[0]);
+    ptSave(); ptHomeFill(); ptFlip(els, first);
+    var c = ptCol(id);
+    toast((c ? ptShort(c) : 'Le collège')+' passe en '+ptRank(to), function(){ ptMoveTo(id, from); });
+  };
+  if(fast) finish(); else ptDragT = setTimeout(finish, 230);
+}
+
+function ptRowSync(row){
+  var k = row.dataset.k, lv = ptLevel(k), it = ITEM_BY_KEY[k]; if(!it) return;
+  row.dataset.lv = lv;
+  var seg = row.querySelector('.pt-seg'); if(seg) seg.style.setProperty('--i', lv === 'f' ? 0 : lv === 's' ? 1 : 2);
+  Array.prototype.forEach.call(row.querySelectorAll('.pt-seg button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === lv)); });
+  var ok = row.querySelector('.pt-ok'); if(ok) ptOkSync(ok, ptDoneOn(k, today()));
+  var sm = row.querySelector('.pt-t small'); if(sm) sm.innerHTML = ptMetaHTML(k, it);
+}
+function ptColSync(c){
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), ptRowSync);
+  ptColStatFill(c);
+}
+function ptSetLevel(k, v){
+  var P = ptP(); if(!ITEM_BY_KEY[k] || ['f', 's', 'x'].indexOf(v) < 0) return;
+  if(v === ptAuto(k)) delete P.lv[k]; else P.lv[k] = v;
+  ptSave();
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), function(r){ if(r.dataset.k === k){ ptRowSync(r); fxAdd(r, 'pt-flash'); } });
+  ptColStatFill();
+}
+function ptBatch(b){
+  var c = ptCol(ptColId); if(!c) return;
+  var P = ptP(), before = JSON.stringify(P.lv), n = 0;
+  c.items.forEach(function(it){
+    var k = keyOf(it), cur = ptLevel(k), nv = null;
+    if(b === 'auto'){ if(P.lv[k]){ delete P.lv[k]; n++; } return; }
+    if(b === 'f') nv = 'f'; else if(b === 's') nv = 's'; else if(b === 'rel' && it.star !== 'ref') nv = 'x';
+    if(nv === null) return;
+    if(nv === ptAuto(k)) delete P.lv[k]; else P.lv[k] = nv;
+    if(nv !== cur) n++;
+  });
+  ptSave(); ptColSync(c);
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), function(r){ fxAdd(r, 'pt-flash'); });
+  toast(n ? n+' item'+(n > 1 ? 's' : '')+' modifié'+(n > 1 ? 's' : '') : 'Rien à changer', function(){
+    var Q = ptP(); Q.lv = JSON.parse(before);
+    ptSave(); if(ptIsOpen && ptView === 'col' && ptColId === c.id) ptColSync(c);
+  });
+}
+function ptFilter(v){
+  if(v === ptFlt) return; ptFlt = v;
+  var f = $('pt-flt'); if(f){ f.style.setProperty('--i', ['all', 'f', 's', 'x'].indexOf(v)); Array.prototype.forEach.call(f.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+  var l = $('pt-list'); if(!l) return;
+  var apply = function(){ l.dataset.flt = v; Array.prototype.forEach.call(l.children, function(r){ r.classList.toggle('pt-off', v !== 'all' && r.dataset.lv !== v); }); };
+  if(reducedFx()){ apply(); return; }
+  l.classList.add('swap'); setTimeout(function(){ apply(); l.classList.remove('swap'); }, 170);
+}
+function ptPickRefresh(){
+  var P = ptP();
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-picks .pt-pick'), function(b){
+    var pos = P.cols.indexOf(b.dataset.id);
+    b.setAttribute('aria-pressed', String(pos > -1));
+    var ck = b.querySelector('.ck'); if(ck && pos > -1) ck.textContent = pos + 1;
+  });
+  var n = $('pt-pnote'); if(n) n.textContent = ptPickNote();
+}
+function ptPick(id){
+  var P = ptP(), i = P.cols.indexOf(id); if(!ptCol(id)) return;
+  if(i > -1) P.cols.splice(i, 1); else P.cols.push(id);
+  ptSave(); ptPickRefresh();
+}
+function ptPickBulk(b){
+  var P = ptP();
+  if(b === 'none') P.cols = [];
+  else COLLEGES.forEach(function(c){
+    if(P.cols.indexOf(c.id) > -1) return;
+    if(b === 'all' || c.items.some(function(it){ return toursOf(keyOf(it)).length; })) P.cols.push(c.id);
+  });
+  ptSave(); ptPickRefresh();
+}
+function ptStep(w, d){
+  var P = ptP();
+  if(w === 'fin') P.fin = Math.max(0, Math.min(14, P.fin + d));
+  else if(w === 'cap') P.cap = Math.max(1, Math.min(30, P.cap + d));
+  else return;
+  ptSave();
+  var o = $('pt-o-' + w); if(o){ o.textContent = P[w]; fxAdd(o, 'pt-bump'); }
+  if(ptView === 'home') ptHomeFill(null, true);
+}
+function ptSetDate(v){
+  var P = ptP();
+  if(typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= today()) return;
+  P.date = v; ptSave();
+  var i = $('pt-date'); if(i && i.value !== v) i.value = v;
+  var n = $('pt-dnote'); if(n){ n.innerHTML = ptDateNote(); fxAdd(n, 'pt-bump'); }
+}
+function ptDone(){
+  var P = ptP();
+  if(!P.date){ fxAdd($('pt-s1'), 'pt-shake'); toast('Choisis d’abord la date de tes partiels.'); return; }
+  if(!P.cols.length){ fxAdd($('pt-s2'), 'pt-shake'); toast('Choisis au moins un collège.'); return; }
+  if(!P.since){ P.since = today(); ptSave(); }
+  ptGo('home', '', -1);
+}
+function ptOpenItem(k){
+  if(!ITEM_BY_KEY[k]) return;
+  document.documentElement.classList.remove('td-open-lock'); document.body.classList.remove('td-open-lock');
+  ptShow(false);
+  setTimeout(function(){ stGo(k); }, 140);
+}
+function ptClick(e){
+  var t = e.target.closest && e.target.closest('[data-pt]'); if(!t) return;
+  var a = t.dataset.pt;
+  if(a === 'close') ptShow(false);
+  else if(a === 'back') ptBack();
+  else if(a === 'setup') ptGo('setup', '', 1);
+  else if(a === 'col') ptGo('col', t.dataset.id, 1);
+  else if(a === 'mv'){ if(t.getAttribute('aria-disabled') !== 'true') ptReorder(t.dataset.id, Number(t.dataset.d)); }
+  else if(a === 'lv') ptSetLevel(t.dataset.k, t.dataset.v);
+  else if(a === 'ok'){ if(t.getAttribute('aria-pressed') === 'true') ptUnvalidate(t.dataset.k); else ptValidate(t.dataset.k, t); }
+  else if(a === 'more'){ ptMore++; ptHomeFill(); }
+  else if(a === 'bat') ptBatch(t.dataset.b);
+  else if(a === 'flt') ptFilter(t.dataset.v);
+  else if(a === 'pick') ptPick(t.dataset.id);
+  else if(a === 'pickall') ptPickBulk(t.dataset.b);
+  else if(a === 'step') ptStep(t.dataset.w, Number(t.dataset.d));
+  else if(a === 'd30') ptSetDate(addDays(today(), 30));
+  else if(a === 'done') ptDone();
+  else if(a === 'opn') ptOpenItem(t.dataset.k);
+}
+(function(){
+  var p = document.createElement('div');
+  p.id = 'pt-page'; p.className = 'pt-page'; p.hidden = true; p.tabIndex = -1;
+  p.setAttribute('data-h', 'hema'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'pt-title'); p.setAttribute('aria-hidden', 'true');
+  p.innerHTML = '<div class="pt-wrap"><header class="pt-top" id="pt-top"></header><div class="pt-main" id="pt-main"></div></div>';
+  document.body.appendChild(p);
+  p.addEventListener('click', function(e){ if(ptNoClick > Date.now()){ ptNoClick = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  p.addEventListener('click', ptClick);
+  document.addEventListener('pointerdown', ptDragDown);
+  document.addEventListener('pointermove', ptDragMove, { passive:false });
+  document.addEventListener('pointerup', function(e){ if(ptDrag && e.pointerId === ptDrag.pid) ptDragEnd(true); });
+  document.addEventListener('pointercancel', function(e){ if(ptDrag && e.pointerId === ptDrag.pid) ptDragEnd(false); });
+  /* au doigt, le navigateur capte d'abord le pointeur sur l'élément touché : sa libération (target = le bloc) n'est PAS une perte, seule celle de la bande en est une */
+  document.addEventListener('lostpointercapture', function(e){ if(ptDrag && ptDrag.on && !ptDrag.settling && e.pointerId === ptDrag.pid && e.target === ptDrag.s) ptDragEnd(false); });
+  p.addEventListener('change', function(e){ if(e.target && e.target.id === 'pt-date') ptSetDate(e.target.value); });
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pt-open]'); if(b){ e.preventDefault(); ptShow(!ptIsOpen, b); } });
+  var f = document.createElement('div');
+  f.id = 'pt-feel'; f.className = 'cf'; f.hidden = true;
+  f.innerHTML = '<div class="cf-box tc-box" role="dialog" aria-modal="true" aria-labelledby="pt-feel-t"><div class="cf-ic tc-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></div>'+
+    '<h2 id="pt-feel-t">Comment s’est passé ce tour ?</h2><p class="tc-n" id="pt-feel-n"></p>'+
+    '<div class="tc-seg" role="group" aria-label="Ressenti"><button type="button" data-ptf="ok" class="tc-ok-b"><i></i>Bien compris</button><button type="button" data-ptf="mid" class="tc-mid-b"><i></i>À consolider</button><button type="button" data-ptf="low" class="tc-low-b"><i></i>Difficile</button></div>'+
+    '<div class="cf-act"><button type="button" class="cf-no" data-ptf="no">Annuler</button></div></div>';
+  document.body.appendChild(f);
+  f.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-ptf]');
+    if(b){ ptFeelClose(b.dataset.ptf === 'no' ? '' : b.dataset.ptf); return; }
+    if(e.target === f) ptFeelClose('');
+  });
+  document.addEventListener('keydown', function(e){
+    if(ptFeelK){
+      if(e.key === 'Escape'){ e.preventDefault(); ptFeelClose(''); }
+      else if(e.key === 'Tab'){
+        var bs = Array.prototype.slice.call(f.querySelectorAll('button')), first = bs[0], last = bs[bs.length - 1];
+        if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+        else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if(e.key === 'Escape' && ptDrag && ptDrag.on && !ptDrag.settling){ e.preventDefault(); ptDragEnd(false); return; }
+    if(ptIsOpen && ptView === 'home' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+      var kb = document.activeElement;
+      if(kb && kb.matches && kb.matches('#pt-strip .pt-blk[data-pt="col"]')){
+        e.preventDefault(); var kid = kb.dataset.id; ptReorder(kid, e.key === 'ArrowLeft' ? -1 : 1);
+        Array.prototype.forEach.call($('pt-strip').children, function(b){ if(b.dataset.id === kid) b.focus({ preventScroll:true }); });
+        return;
+      }
+    }
+    if(e.key === 'Escape' && ptIsOpen && !cxCb && !e.defaultPrevented){ e.preventDefault(); ptBack(); }
+  });
+})();
+
 /* ---------- Démarrage ---------- */
-$('today-label').innerHTML = '<span>'+esc(cap(fmtFull.format(new Date())))+'</span><span class="wkpill">Semaine '+isoWeek(mondayOf(today()))+'</span>';
+/* index148 : changement de jour page ouverte (onglet ou appli d'écran d'accueil laissés ouverts la nuit). Avant, la date de
+   l'en-tête, le Tableau de bord et « aujourd'hui » dans le planning restaient sur la veille jusqu'au rechargement.
+   dayCheck compare le jour affiché au jour réel : au retour sur la page et une fois par minute. Si la semaine affichée
+   était la semaine en cours, elle suit ; sinon on ne touche pas à la semaine que l'utilisateur regarde. */
+var dayShown = today();
+function todayLabel(){ $('today-label').innerHTML = '<span>'+esc(cap(fmtFull.format(new Date())))+'</span><span class="wkpill">Semaine '+isoWeek(mondayOf(today()))+'</span>'; }
+function dayCheck(){
+  var t = today(); if(t === dayShown) return;
+  if(wk === mondayOf(dayShown)) wk = mondayOf(t);
+  dayShown = t; todayLabel();
+  try{ renderAll(); }catch(e){}
+}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) dayCheck(); });
+setInterval(dayCheck, 60000);
+todayLabel();
 renderAll();
 initCapabilities();
 })();
