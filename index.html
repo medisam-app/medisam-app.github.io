@@ -103,6 +103,27 @@
 }
 @media (prefers-reduced-motion:reduce){.hm-c,.hm-r,.hm-seg::before,.hm-bar i,.hm-scrim,.hm-tip,.hm-body{animation:none!important;transition:none!important}}
 @media (prefers-reduced-transparency:reduce){.hm-panel{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}.hm-scrim{-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* ======================= index156 : plus de flash blanc dans Chrome =======================
+   Cause : une vingtaine d'éléments TOUJOURS visibles (cartes des collèges, bandeau, onglets, boutons ronds, pastille de
+   synchro…) portaient un flou de fond (backdrop-filter). Sur le fond uni du thème iOS ce flou ne se voit pas, mais Chrome
+   doit garder une couche graphique par élément et la recalculer : mémoire graphique saturée, d'où un raté d'affichage
+   toutes les quelques minutes. Sans accélération matérielle, la page était injouable. On retire le flou de ces éléments
+   permanents (fonds translucides conservés, rendu identique sur fond uni). Seule la barre collante du haut, qui passe
+   au-dessus du contenu qui défile, garde un flou léger. Les fenêtres et menus qui s'ouvrent gardent le leur. */
+.cg,[data-skin="ios"] .cg,
+.hero,.tabs,.theme-btn,.topr .sync,.spark,.sortseg,.vseg,.nbtn,.dmore,.todo-open,.wk-pill,.st-btn,:root[data-skin="ios"] .st-btn,
+:root[data-skin="ios"] .tabs,
+:root[data-skin="ios"][data-theme="dark"] .hero,:root[data-skin="ios"][data-theme="dark"] .tabs,:root[data-skin="ios"][data-theme="dark"] .theme-btn,
+:root[data-skin="ios"][data-theme="dark"] .topr .sync,:root[data-skin="ios"][data-theme="dark"] .sortseg,:root[data-skin="ios"][data-theme="dark"] .vseg,
+:root[data-skin="ios"][data-theme="dark"] .nbtn,:root[data-skin="ios"][data-theme="dark"] .dmore,:root[data-skin="ios"][data-theme="dark"] .todo-open,
+:root[data-skin="ios"]:not([data-theme="light"]) .hero,:root[data-skin="ios"]:not([data-theme="light"]) .tabs,:root[data-skin="ios"]:not([data-theme="light"]) .theme-btn,
+:root[data-skin="ios"]:not([data-theme="light"]) .topr .sync,:root[data-skin="ios"]:not([data-theme="light"]) .sortseg,:root[data-skin="ios"]:not([data-theme="light"]) .vseg,
+:root[data-skin="ios"]:not([data-theme="light"]) .nbtn,:root[data-skin="ios"]:not([data-theme="light"]) .dmore,:root[data-skin="ios"]:not([data-theme="light"]) .todo-open
+{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* barre collante : flou allégé (sans la saturation, qui coûte cher) */
+.bar,[data-skin="ios"] .bar{-webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important}
+/* la fenêtre « heatmap » fermée ne garde plus une grande couche graphique en réserve */
+.hm-panel:not(.on){will-change:auto!important}
 </style></head><body>
 <!-- ======================================================================
   MÉDISAM : PLAN DU FICHIER (commentaires de repérage, sans effet sur la page)
@@ -112,13 +133,30 @@
     §C2  grand bloc de style : tout le reste du CSS, en couches successives
     §H1  écran de connexion          (main#auth)
     §H2  application                 (div#app : en-tête, bandeau, onglets, 3 vues)
-    §H3  fenêtres et panneaux        (heure, réglages, méthode des J, confirmations, to-do…)
+    §H3  fenêtres et panneaux        (heure, réglages, méthode des J, confirmations, to-do…) ; la page Partiels (#pt-page) est créée par le JS (§J44)
     §H4  scripts : configuration Supabase, bibliothèque supabase-js, puis
          §J0 (thème) et le script principal §J1 à §J36
   Le détail du JavaScript est dans « SOMMAIRE DU JAVASCRIPT », en tête du script principal.
   Pour aller à une section : chercher son repère, par exemple « §J17 ».
 
   JOURNAL DES VERSIONS (le plus récent en haut)
+    index156 : FLASH BLANC DANS CHROME (retour de Sam : un clignotement bref toutes les 3-4 min sur ordinateur en mode
+              clair, absent sur Safari ; page injouable avec l'accélération matérielle coupée). Base = index155, aucune
+              logique touchée. Diagnostic : ni rechargement, ni redessin du JavaScript, ni tâche longue au moment du flash
+              (mouchard en console) = raté d'affichage de Chrome. En mode sombre les flous étaient déjà coupés partout
+              (règle « index » sur :root[data-theme="dark"] *) ; en mode clair, une quarantaine d'éléments toujours
+              visibles gardaient un backdrop-filter. Correctif = CSS seul, bloc « index156 » en fin de la première feuille
+              de style : flou retiré des éléments permanents (cartes des collèges, bandeau, onglets, boutons ronds, boutons du
+              carnet, pastille de synchro, pilule du chrono) ; barre du haut gardée avec un flou léger (16 px, sans
+              saturation) ; will-change retiré de la fenêtre heatmap fermée. Les fenêtres et menus qui s'ouvrent gardent
+              leur flou. Si le flash revient : tester sans ce bloc pour comparer.
+    index155 : FUSION. index154 (corrections du carnet d'erreurs, chrono, onglets, PDF : index153-154) + MODE PARTIELS
+              d'index149-152 recopié tel quel (CSS <style id="pt-css">, module §J44 avant « Démarrage », sanitizePt dans
+              sanitizeJm, carte du Tableau de bord, recherche ⌘K, sommaire, journal ci-dessous). Les deux lignées ne
+              touchaient pas les mêmes endroits : aucun conflit. Le mode Partiels n'est PAS fini : il est en BÊTA, visible
+              seulement pour le compte modérateur (ptBeta() = isAdmin ; carte du Tableau de bord, ⌘K et ptShow vérifient
+              ptBeta ; admCheck redessine le planning quand le statut change). Les données jm.pt d'un autre compte sont
+              gardées telles quelles (rien n'est effacé), juste pas affichées. À partir d'ici, une seule lignée.
     index154 : deux retours de Sam sur index153. (1) EXPORT PDF : le PDF s'OUVRE, il n'est plus jamais téléchargé ni
               partagé. Lien internet signé (stockage Supabase privé « exports », un fichier par compte écrasé à chaque
               export, lien valable 1 h) ouvert dans l'onglet ouvert au clic ; dans l'appli de l'écran d'accueil, un
@@ -178,6 +216,65 @@
               valide (qpdf) et relu en image, remise à zéro du chrono, 2 900 actions aléatoires (ordinateur et
               téléphone, clair et sombre) sans erreur. ⚠ Non testable ici : vraie dictée (micro), Safari / iPhone
               réels, connexion Supabase réelle.
+    index152 : MODE PARTIELS, PLANNING + JOURS PAR COLLÈGE (demandes de Sam, 23 novembre). Base = index151. (1) « quand je valide un cours dans Partiels,
+              ça ne le met pas dans le planning » : valider n'écrit plus RIEN dans state.plan ; l'item est marqué dans state.jm.pt.dn { d, a } ; « À fond »
+              garde la fenêtre « Comment s'est passé ce tour ? » et crée un vrai tour dans Items ; « Survol » ne crée toujours pas de tour ; l'annulation
+              (toast ou re-clic) passe par ptApply (instantané tours + dn). Les cartes validées posées par index150 / 151 restent comptées et
+              annulables. (2) « décider du nombre de jours, avec un conseil en fonction du nombre d'items » : par COLLÈGE (et non par item), jm.pt.dd[collège]
+              = jours de travail choisis (− / + sur chaque carte et en tête de la vue collège), « Auto » rend le choix à l'appli ; le CONSEIL (ptAdvise)
+              donne les jours nécessaires pour tenir la capacité d'après les items restants (cliquer le conseil l'applique) ; ptPlan découpe les jours de
+              travail collège après collège, avec les dates de début et de fin (l'échéance du collège), l'alerte « jours choisis trop nombreux » et le
+              nombre de jours libres. (3) « un bouton pour planifier les items à faire et à survoler jusqu'à l'échéance du collège » : « Planifier dans
+              mon planning » (carte et vue collège) et « Planifier tout » posent de vraies cartes dans state.plan sur les jours du collège (à fond d'abord,
+              survols ensuite, au prorata du travail, 40 cartes par jour au plus) ; re-cliquer (« Replanifier ») déplace les cartes non validées ;
+              toast « Annuler » qui rend aussi le planning d'avant. (4) « un bouton pour annuler la planification et on revient comme on était » :
+              « Annuler la planification » (par collège et pour tout) retire les cartes posées par Planifier (celles encore à faire) et remet celles
+              qu'il avait déplacées (state.jm.pt.pl garde de quoi tout défaire). (5) « superposer des collèges, une option à cocher, étirer ou raccourcir
+              les bords de chaque collège » : case « Superposer les collèges » au-dessus de la frise ; chaque collège devient une barre (rangées empilées,
+              plage state.jm.pt.rg), bords et corps tirables à la souris, au doigt et au clavier (Maj / Alt + flèches), plusieurs collèges sur les mêmes
+              jours ; le verdict devient le jour le plus chargé, « À faire aujourd'hui » suit les collèges commencés, le plus proche de son échéance d'abord.
+    index151 : MODE PARTIELS, GLISSER-DÉPOSER + NIVEAU (demandes de Sam, 23 novembre). Base = index150. (1) la bande « Planning par blocs » se réordonne
+              au glisser-déposer (souris, doigt, stylet) : le bloc suit le pointeur, les autres s'écartent en direct, le bloc se pose dans sa case, les
+              cartes du dessous suivent (FLIP), toast « Annuler » ; Échap ou geste interrompu = ordre d'avant, rien d'écrit ; clavier : Maj + flèche gauche
+              / droite sur un bloc ; le clic qui suit un glissement est avalé ; ptLive ne réécrit pas la bande pendant un glissement ; ptReorder passe
+              maintenant par ptMoveTo ; (2) « quand je valide un cours à fond en bien compris, il passe automatiquement en survolé » : ptAuto ne bascule
+              plus en Survol un item dont le dernier tour « Bien compris » date d'APRÈS state.jm.pt.since (seuls les tours d'avant le mode Partiels
+              comptent comme « déjà appris »). Rien n'est stocké en plus : le niveau reste déduit des tours, « Annuler » le remet donc tout seul.
+              (3) « j'aime pas l'animation, on la change » : l'ouverture / fermeture de la page Partiels n'est plus un iris circulaire mais un fondu doux
+              (opacité + léger zoom, 300 ms / 200 ms) ; (4) « on change l'emplacement du bouton » : le bouton « Partiels » quitte l'en-tête (le
+              réglage .topr du téléphone qu'il imposait est retiré, l'en-tête redevient celui d'index148) et devient une carte en haut du
+              Tableau de bord (.pt-dc, ptDashHTML appelée par todayHTML : J-xx, verdict, jauge du jour ; avant la configuration, « Préparer mes
+              partiels ») ; ptBtnRefresh la remet à jour sur place ; entrée « Mode Partiels » ajoutée à la palette ⌘K (ckIndex) ;
+              (5) correction du glisser-déposer au doigt : le navigateur capte d'abord le pointeur sur l'élément touché, sa libération ne doit pas
+              annuler le glissement (lostpointercapture ne compte que si la cible est la bande).
+    index150 : MODE PARTIELS, VALIDATION (demande de Sam, 23 novembre : « oublie le + du survol », « valider les items quand on les a faits et
+              qu'ils se mettent tout seul dans le planning »). Base = index149. (1) la marque « + » des survols disparaît : ptMarkHTML, ptSyncMarks, le
+              crochet de rowHTML et state.jm.pt.sv sont supprimés (un ancien sv est ignoré à la lecture) ; (2) bouton « Valider » sur chaque item de
+              « À faire aujourd'hui » et du tri des items : l'item est posé, déjà validé, dans le planning d'AUJOURD'HUI (carte { k, x:1, d, a } comme
+              jm-done) ; À fond = fenêtre de ressenti (#pt-feel, mêmes boutons que #pf) puis vrai tour ; Survol = un clic, carte validée SANS tour (le
+              survol ne compte toujours pas comme un tour) ; si l'item est déjà au planning du jour, sa carte est validée (pas de doublon) ; repasser
+              sur le bouton annule (le tour ajouté est retiré) ; (3) « À faire aujourd'hui » montre ce qui est déjà validé (coché, en haut), une jauge du
+              travail fait, et « Continuer » quand l'objectif du jour est atteint ; (4) un survol est « fait » quand une carte validée du planning est
+              datée d'après state.jm.pt.since (posé à la première ouverture) ; (5) renderAll appelle ptLive : la page Partiels se remet à jour quand le
+              planning change (toast Annuler, synchro en ligne, validation faite dans le planning) ; (6) html.pt-on relève les fenêtres .cf (z-index 95)
+              au-dessus de la page Partiels. ⚠ Fragile : ptUnit dépend de ptDM (recalculée par ptPlan / ptRender / ptLive) ; ptLive ne doit jamais
+              appeler mutate ou persist (boucle).
+    index149 : MODE PARTIELS (demande de Sam : ses partiels tombent dans environ un mois, sur tous les collèges vus depuis le début de l'année).
+              Base = index148. Version A : (1) bouton « Partiels » dans l'en-tête, avec pastille J-xx ; (2) assistant : une seule date pour
+              tous les partiels (choix de Sam), jours de révision finale, capacité par jour, collèges au programme et ordre de passage ;
+              (3) tri des items d'un collège en 3 niveaux : À fond (un vrai tour) / Survol / Sauté, avec actions en lot et niveau automatique
+              calculé depuis les tours ; (4) « Survol » ne compte PAS comme un tour (choix de Sam) : on pose un petit « + » sur le numéro de
+              l'item dans la vue Items (ptMarkHTML dans rowHTML §J9), rien n'est écrit dans state.tours ; (5) vue d'ensemble : J-xx, jours de
+              travail (gardes et repos retirés, stages à 40 %), charge à tenir et verdict Tenable / Serré / Trop chargé, planning par blocs,
+              « À faire aujourd'hui », une carte par collège avec flèches d'ordre. Le planning est recalculé à chaque affichage : rien n'est
+              stocké, valider un tour le fait avancer tout seul. AUCUNE carte n'est posée dans state.plan (le planning habituel n'est pas
+              touché) : c'est le sujet de la version B (placer les vraies cartes), puis C (rattrapage, scores de QCM, export .ics).
+              Données dans state.jm.pt (ptDef / sanitizePt en §J6), module §J44 (JS) + <style id="pt-css">. Hooks : renderAll (ptBtnRefresh),
+              rowHTML (ptMarkHTML), en-tête (#pt-open). Animations : iris d'ouverture depuis le bouton (fermeture = iris à l'envers),
+              glissement latéral entre vues, FLIP des cartes et blocs au changement d'ordre, curseur de niveau qui glisse.
+              ⚠ Fragile : une page index148 ou plus ancienne restée ouverte réécrit jm sans pt (réglages de partiels perdus) ; l'annulation
+              de la méthode des J ou de l'assistant de planning restaure un instantané de state.jm entier, partiels compris ;
+              le toast passe au-dessus de la page Partiels (html.pt-on .toast{z-index:90}).
     index148 : relecture complète et mise à niveau (demande de Sam : vérifier les fonctions, nettoyer). Base = index147
               (version en ligne), pas index146. Aucun changement d'apparence ni de fonctionnement voulu ; corrections :
               (1) CARNET D'ERREURS, PERTE DE DONNÉES : sanitizeNotes coupait toute note à 4000 caractères à chaque
@@ -5604,6 +5701,297 @@ var api = {
 window.MFiche = api;
 })();
 </script>
+<style id="pt-css">
+/* ===== index149 : Mode Partiels (§J44) ; index152 : jours par collège + Planifier (fin du bloc) =====
+   Carte « Partiels » du Tableau de bord (.pt-dc, index151 ; elle remplace le bouton d'en-tête .pt-open) + page plein écran #pt-page (créée en JS) : vues setup / home / col.
+   Couleurs : on réutilise les variables de l'appli (--c, --c-soft, --c-mid, --c-ink posées par [data-h="red|blue|…"], --ink, --ink2, --line,
+   --surface, --bg), donc clair / sombre / peau iOS suivent tout seuls. #pt-page porte data-h="hema" ; chaque carte, bloc ou ligne de
+   collège porte son propre data-h (la couleur du collège).
+   Animations : ouverture / fermeture de la page = fondu doux avec léger zoom (index151, l'iris circulaire d'index149 est abandonné) ;
+   changement de vue = glissement latéral ; cartes et blocs qui changent d'ordre = FLIP ; curseur de niveau qui glisse ; coches qui « pop ».
+   Les animations d'entrée (.pt-fresh) ne servent qu'à l'arrivée sur une vue : une mise à jour sur place ne les rejoue pas. */
+.pt-dc{appearance:none;display:flex;align-items:center;gap:14px;width:100%;margin:12px 0 0;padding:12px 16px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow,none);transition:transform .25s cubic-bezier(.22,1,.36,1),border-color .2s,box-shadow .25s}@media (hover:hover){
+.pt-dc:hover{border-color:var(--c-mid,var(--line));transform:translateY(-1px)}}
+.pt-dc:active{transform:scale(.985)}
+.pt-dc[aria-expanded="true"]{border-color:var(--c);box-shadow:0 0 0 4px var(--c-soft)}
+.pt-dc-ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--c-soft,var(--fill));color:var(--c,var(--ink))}
+.pt-dc-ic svg{width:20px;height:20px}
+.pt-dc-t{flex:0 1 auto;min-width:0;display:grid;gap:2px}
+.pt-dc-t b{font:650 1rem/1.25 var(--f-body);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pt-dc-t small,.pt-dc-m small{color:var(--ink2);font-size:0.8125rem;line-height:1.35}
+.pt-dc-m{flex:1 1 0;min-width:0;display:grid;gap:6px}
+.pt-dc-m small b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pt-dc-pg{display:block;height:8px;border-radius:99px;background:var(--line2);overflow:hidden}
+.pt-dc-pg i{display:block;height:100%;border-radius:99px;background:var(--ink);transition:width .6s cubic-bezier(.22,1,.36,1)}
+.pt-dc-chip{flex:none;font:600 0.75rem var(--f-body);padding:4px 11px;border-radius:99px;background:var(--line2);color:var(--ink2)}
+.pt-dc[data-t="ok"] .pt-dc-chip{background:var(--ok-soft);color:var(--ok)}
+.pt-dc[data-t="mid"] .pt-dc-chip{background:var(--mid-soft);color:var(--mid)}
+.pt-dc[data-t="low"] .pt-dc-chip{background:var(--low-soft);color:var(--low)}
+.pt-dc-go{flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:var(--ink2);font:600 0.875rem var(--f-body)}
+.pt-dc-go svg{width:18px;height:18px}
+@media (max-width:700px){.pt-dc{flex-wrap:wrap;gap:10px 12px;padding:12px 14px}.pt-dc-t{flex:1 1 0}.pt-dc-m{order:5;flex:1 0 100%}.pt-dc-chip{order:3}.pt-dc-go{order:4;margin-left:0}}
+[data-skin="ios"] .pt-dc{border:0;border-radius:22px}
+
+html.pt-on .toast{z-index:90}
+.pt-page{position:fixed;inset:0;z-index:75;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;visibility:hidden;pointer-events:none;outline:none;will-change:clip-path}
+.pt-page.on{visibility:visible;pointer-events:auto}
+.pt-wrap{max-width:1040px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 22px calc(56px + env(safe-area-inset-bottom))}
+.pt-top{display:flex;align-items:center;gap:12px;padding:6px 0 20px}
+.pt-tl{display:flex;align-items:center;gap:12px;min-width:0}
+.pt-title{margin:0;font:700 1.625rem/1.15 var(--f-body);letter-spacing:-.028em}
+.pt-sub{margin:2px 0 0;color:var(--ink2);font-size:0.875rem}
+.pt-tr{margin-left:auto;display:flex;gap:8px;flex:none}
+.pt-ib{appearance:none;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;transition:transform .18s,color .2s,border-color .2s,background-color .25s}@media (hover:hover){
+.pt-ib:hover{color:var(--ink);border-color:var(--c)}}
+.pt-ib:active{transform:scale(.92)}
+.pt-main{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.pt-lbl{margin:0 0 8px;font:600 0.8125rem var(--f-body);color:var(--ink2);letter-spacing:.01em}
+.pt-lbl span{font-weight:400}
+
+/* entrées : seulement quand la vue vient d'apparaître */
+@keyframes pt-rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pt-grow{from{opacity:0;transform:scaleX(.15)}}
+@keyframes pt-pop{from{opacity:0;transform:scale(.4)}}
+@keyframes pt-bump{40%{transform:scale(1.14)}}
+@keyframes pt-draw{from{stroke-dashoffset:16}}
+@keyframes pt-shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+@keyframes pt-flash{from{background-color:var(--c-soft)}}
+.pt-fresh .pt-main>*,.pt-fresh .pt-card,.pt-fresh .pt-pick,.pt-fresh .pt-row{animation:pt-rise .55s var(--hm-ez,cubic-bezier(.2,.85,.25,1)) backwards}
+.pt-fresh .pt-main>*:nth-child(2){animation-delay:60ms}.pt-fresh .pt-main>*:nth-child(3){animation-delay:120ms}.pt-fresh .pt-main>*:nth-child(4){animation-delay:180ms}.pt-fresh .pt-main>*:nth-child(5){animation-delay:240ms}
+.pt-fresh .pt-card,.pt-fresh .pt-pick,.pt-fresh .pt-row{animation-delay:calc(260ms + var(--d,0ms))}
+.pt-fresh .pt-blk{animation:pt-grow .6s var(--hm-ez,cubic-bezier(.2,.85,.25,1)) backwards;animation-delay:calc(220ms + var(--d,0ms))}
+.pt-bump{animation:pt-bump .45s cubic-bezier(.22,1,.36,1)}
+.pt-shake{animation:pt-shake .5s ease}
+.pt-flash{animation:pt-flash .8s ease-out}
+.pt-noanim,.pt-noanim *{animation:none!important;transition:none!important}
+
+/* métriques */
+.pt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pt-m{display:grid;gap:3px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow-s)}
+.pt-m small{color:var(--ink2);font-size:0.8125rem}
+.pt-m b{font:600 1.75rem/1.2 var(--f-body);letter-spacing:-.025em;font-variant-numeric:tabular-nums;transform-origin:left center}
+.pt-m b i{font:500 0.9375rem var(--f-body);font-style:normal;color:var(--ink2);letter-spacing:0}
+.pt-m em{font-style:normal;color:var(--ink2);font-size:0.8125rem;line-height:1.4}
+.pt-chip{justify-self:start;font:600 0.75rem var(--f-body);padding:3px 10px;border-radius:99px;background:var(--line2);color:var(--ink2)}
+.pt-verdict[data-t="ok"] .pt-chip{background:var(--ok-soft);color:var(--ok)}
+.pt-verdict[data-t="mid"] .pt-chip{background:var(--mid-soft);color:var(--mid)}
+.pt-verdict[data-t="low"] .pt-chip{background:var(--low-soft);color:var(--low)}
+.pt-capr{display:flex;align-items:center;gap:8px;margin-top:4px;color:var(--ink2);font-size:0.8125rem}
+.pt-stp{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:99px;background:var(--line2)}
+.pt-stp button{appearance:none;width:28px;height:28px;padding:0;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font:600 1rem/1 var(--f-mono);cursor:pointer;box-shadow:var(--shadow-s);transition:transform .15s,background-color .2s}
+.pt-stp button:active{transform:scale(.86)}
+.pt-stp output{min-width:30px;text-align:center;font:600 0.875rem var(--f-mono);color:var(--ink)}
+.pt-hint{margin:-6px 2px 0;font-size:0.875rem;line-height:1.5;color:var(--ink2)}
+.pt-hint b{color:var(--ink);font-weight:600}
+.pt-hint[data-t="mid"] b.t{color:var(--mid)}.pt-hint[data-t="low"] b.t{color:var(--low)}.pt-hint[data-t="ok"] b.t{color:var(--ok)}
+
+/* planning par blocs */
+.pt-strip{display:flex;gap:3px;height:46px}
+.pt-blk{appearance:none;border:0;min-width:0;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:9px;background:var(--c-soft);color:var(--c-ink);font:600 0.75rem var(--f-body);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;transform-origin:left center;transition:filter .2s,transform .2s}@media (hover:hover){
+.pt-blk:hover{filter:brightness(.95);transform:translateY(-2px)}}
+.pt-blk:active{transform:scale(.97)}
+.pt-strip{-webkit-user-select:none;user-select:none}
+.pt-blk:not(.fin){cursor:grab;touch-action:pan-y;-webkit-touch-callout:none}
+.pt-dragging,.pt-dragging .pt-blk{cursor:grabbing!important}
+.pt-blk.pt-drag{position:relative;z-index:4;filter:none;box-shadow:0 12px 24px -8px rgba(0,0,0,.34),0 0 0 2px var(--c-mid)}
+.pt-dragging .pt-blk:not(.pt-drag){filter:none}
+.pt-blk span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-blk.done{opacity:.5}
+.pt-blk.fin{background:repeating-linear-gradient(135deg,var(--line2),var(--line2) 6px,transparent 6px,transparent 12px);color:var(--ink2);cursor:default;box-shadow:inset 0 0 0 1px var(--line)}
+.pt-flag{flex:none;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:9px;background:var(--ink);color:var(--surface);font:600 0.75rem var(--f-body)}
+.pt-flag svg{width:14px;height:14px}
+.pt-axis{display:flex;justify-content:space-between;gap:12px;margin-top:7px;font-size:0.75rem;color:var(--ink2)}
+
+/* à faire aujourd'hui */
+.pt-today{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 16px 10px;box-shadow:var(--shadow-s);display:grid;gap:4px}
+.pt-th{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:0 4px 8px}
+.pt-th h3{margin:0;font:600 1.0625rem var(--f-body);letter-spacing:-.01em}
+.pt-tn{color:var(--ink2);font-size:0.8125rem}
+.pt-tr2{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 6px;border-radius:14px;transition:background-color .2s,opacity .45s,transform .45s}@media (hover:hover){
+.pt-tr2:hover{background:var(--line2)}}
+.pt-tr2.done .pt-num,.pt-tr2.done .pt-t,.pt-tr2.done .pt-op{opacity:.5}
+.pt-tr2.done .pt-t b{text-decoration:line-through}
+.pt-num{display:grid;place-items:center;height:30px;border-radius:9px;background:var(--c);color:var(--on-c);font:500 0.8125rem var(--f-mono);font-variant-numeric:tabular-nums}
+.pt-t{min-width:0}
+.pt-t b{display:block;font:500 0.9375rem/1.35 var(--f-body)}
+.pt-t small{display:block;margin-top:1px;color:var(--ink2);font-size:0.75rem;line-height:1.4}
+.pt-tag{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--c-soft);color:var(--c-ink);font:600 0.6875rem var(--f-body);margin-right:6px}
+.pt-op{appearance:none;border:0;background:none;padding:6px 10px;border-radius:99px;color:var(--ink2);font:600 0.8125rem var(--f-body);cursor:pointer;transition:background-color .2s,color .2s,transform .15s}@media (hover:hover){
+.pt-op:hover{background:var(--line2);color:var(--ink)}}
+.pt-op:active{transform:scale(.94)}
+.pt-ok{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 14px 0 11px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink2);font:600 0.8125rem var(--f-body);cursor:pointer;white-space:nowrap;transition:transform .25s cubic-bezier(.22,1,.36,1),background-color .25s,color .2s,border-color .25s}
+.pt-ok svg{flex:none}
+.pt-ok svg path{stroke-dasharray:16}
+.pt-ok[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:var(--on-c)}
+.pt-ok[aria-pressed="true"] svg path{animation:pt-draw .45s .05s ease-out backwards}
+.pt-ok:active{transform:scale(.92)}@media (hover:hover){
+.pt-ok:not([aria-pressed="true"]):hover{border-color:var(--c);color:var(--c-ink);background:var(--c-soft)}}
+.pt-pg{height:8px;margin:0 4px 6px;border-radius:99px;background:var(--line2);overflow:hidden}
+.pt-pg i{display:block;height:100%;border-radius:99px;background:var(--ink)}
+.pt-pl{margin:0 4px 10px;color:var(--ink2);font-size:0.8125rem}
+.pt-pl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pt-more{margin:12px 4px 0}
+/* les fenêtres .cf (ressenti #pt-feel, confirmations) passent au-dessus de la page Partiels (75) ; le toast est déjà à 90 */
+html.pt-on .cf{z-index:95}
+
+/* cartes des collèges */
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.pt-card{display:grid;gap:8px;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 16px 16px;box-shadow:var(--shadow-s);transition:border-color .25s,box-shadow .25s}@media (hover:hover){
+.pt-card:hover{border-color:var(--c-mid)}}
+.pt-ch{display:flex;align-items:flex-start;gap:10px}
+.pt-rk{flex:none;margin-top:1px;padding:2px 9px;border-radius:99px;background:var(--c);color:var(--on-c);font:600 0.6875rem/1.4 var(--f-mono)}
+.pt-cn{appearance:none;border:0;background:none;padding:0;text-align:left;flex:1;min-width:0;font:600 0.9375rem/1.3 var(--f-body);color:var(--ink);cursor:pointer;transition:color .2s}@media (hover:hover){
+.pt-cn:hover{color:var(--c-ink)}}
+.pt-mv{display:flex;gap:4px;flex:none}
+.pt-mv button{appearance:none;display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:8px;border:0;background:var(--line2);color:var(--ink2);font:600 0.8125rem/1 var(--f-body);cursor:pointer;transition:transform .15s,background-color .2s,opacity .2s}
+.pt-mv button:active{transform:scale(.82)}
+.pt-mv button[aria-disabled="true"]{opacity:.3;cursor:default}
+.pt-bar{display:flex;gap:2px;height:8px}
+.pt-bar i{display:block;min-width:0;border-radius:4px;transition:flex-grow .55s var(--hm-ez,cubic-bezier(.2,.85,.25,1))}
+.pt-bar i.f{background:var(--c)}.pt-bar i.s{background:var(--c-mid)}.pt-bar i.x{background:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.pt-k{margin:0;font-size:0.8125rem;color:var(--ink2);line-height:1.45}
+.pt-k2{margin:0;font-size:0.75rem;color:var(--ink2);line-height:1.45;font-variant-numeric:tabular-nums}
+.pt-go{appearance:none;justify-self:start;margin-top:2px;padding:7px 14px;border-radius:99px;border:0;background:var(--c-soft);color:var(--c-ink);font:600 0.8125rem var(--f-body);cursor:pointer;transition:transform .15s,filter .2s}@media (hover:hover){
+.pt-go:hover{filter:brightness(.96)}}
+.pt-go:active{transform:scale(.95)}
+.pt-add{appearance:none;display:grid;place-items:center;min-height:120px;border-radius:20px;border:1.5px dashed var(--line);background:none;color:var(--ink2);font:600 0.9375rem var(--f-body);cursor:pointer;transition:border-color .2s,color .2s,transform .15s}@media (hover:hover){
+.pt-add:hover{border-color:var(--c);color:var(--c)}}
+.pt-add:active{transform:scale(.98)}
+
+/* assistant */
+.pt-step{display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow-s)}
+.pt-step h3{margin:0;display:flex;align-items:center;gap:10px;font:600 1.0625rem var(--f-body);letter-spacing:-.01em}
+.pt-step h3 span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:var(--on-c);font:600 0.8125rem var(--f-mono)}
+.pt-leg{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:0.875rem;line-height:1.45;color:var(--ink2)}
+.pt-leg li{display:flex;gap:10px;align-items:baseline}
+.pt-leg b{flex:none;min-width:64px;color:var(--ink);font-weight:600}
+.pt-row2{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.pt-date{appearance:none;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 0.9375rem var(--f-body);transition:border-color .2s,box-shadow .2s}
+.pt-date:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 4px var(--c-soft)}
+.pt-dn{font-size:0.875rem;color:var(--ink2)}.pt-dn b{color:var(--ink);font-weight:600}
+.pt-fld{display:flex;align-items:center;gap:10px;font-size:0.875rem;color:var(--ink2)}
+.pt-help{margin:0;font-size:0.8125rem;line-height:1.5;color:var(--ink2)}
+.pt-btn{appearance:none;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 0.8125rem var(--f-body);cursor:pointer;transition:transform .15s,border-color .2s,background-color .2s}@media (hover:hover){
+.pt-btn:hover{border-color:var(--c);background:var(--c-soft)}}
+.pt-btn:active{transform:scale(.95)}
+.pt-primary{appearance:none;justify-self:start;padding:12px 22px;border-radius:99px;border:0;background:var(--c);color:var(--on-c);font:600 0.9375rem var(--f-body);cursor:pointer;box-shadow:0 14px 26px -14px var(--c);transition:transform .15s,box-shadow .2s}@media (hover:hover){
+.pt-primary:hover{transform:translateY(-1px);box-shadow:0 18px 30px -14px var(--c)}}
+.pt-primary:active{transform:scale(.97)}
+.pt-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pt-pick{appearance:none;position:relative;display:grid;gap:3px;text-align:left;padding:12px 44px 12px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .25s,background-color .3s,transform .15s}
+.pt-pick:active{transform:scale(.97)}
+.pt-pick b{font:600 0.875rem/1.3 var(--f-body)}
+.pt-pick small{color:var(--ink2);font-size:0.75rem}
+.pt-pick .ck{position:absolute;top:11px;right:11px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:var(--on-c);font:600 0.75rem var(--f-mono);transform:scale(0);transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.pt-pick[aria-pressed="true"]{border-color:var(--c);background:var(--c-soft)}
+.pt-pick[aria-pressed="true"] .ck{transform:scale(1)}
+.pt-pick i{position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+
+/* tri d'un collège */
+.pt-lead{margin:0;font-size:0.875rem;line-height:1.55;color:var(--ink2)}
+.pt-lead b{color:var(--ink);font-weight:600}
+.pt-colhead{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow-s)}
+.pt-batch{display:flex;flex-wrap:wrap;gap:8px}
+.pt-flt{position:relative;display:inline-grid;grid-template-columns:repeat(4,auto);padding:3px;border-radius:99px;background:var(--line2);isolation:isolate;justify-self:start;max-width:100%}
+.pt-flt::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:99px;background:var(--surface);box-shadow:var(--shadow-s);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.22,1,.36,1)}
+.pt-flt button{appearance:none;border:0;background:none;height:32px;padding:0 14px;border-radius:99px;font:600 0.8125rem var(--f-body);color:var(--ink2);cursor:pointer;white-space:nowrap;transition:color .25s}
+.pt-flt button[aria-pressed="true"]{color:var(--ink)}
+.pt-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;transition:opacity .17s}
+.pt-list.swap{opacity:0}
+.pt-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px;transition:background-color .35s,opacity .4s,border-color .25s}
+.pt-row.pt-off{display:none}
+.pt-row[data-lv="x"]{opacity:.55}
+.pt-row[data-lv="x"] .pt-ok{visibility:hidden}
+.pt-seg{--th:var(--c);--ths:var(--on-c);position:relative;display:grid;grid-template-columns:repeat(3,1fr);min-width:220px;padding:3px;border-radius:99px;background:var(--line2);isolation:isolate}
+.pt-row[data-lv="s"] .pt-seg{--th:var(--c-mid);--ths:var(--ink)}
+.pt-row[data-lv="x"] .pt-seg{--th:var(--ink2);--ths:var(--surface)}
+.pt-seg::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:99px;background:var(--th);transform:translateX(calc(var(--i,0) * 100%));transition:transform .45s cubic-bezier(.22,1,.36,1),background-color .3s}
+.pt-seg button{appearance:none;border:0;background:none;height:32px;padding:0 6px;border-radius:99px;font:600 0.8125rem var(--f-body);color:var(--ink2);cursor:pointer;transition:color .3s,transform .15s}
+.pt-seg button:active{transform:scale(.93)}
+.pt-seg button[aria-pressed="true"]{color:var(--ths)}
+
+/* ===== index152 : jours par collège (.pt-dd), bouton Planifier (.pt-plan), ligne du libellé (.pt-lblrow) ===== */
+.pt-lblrow{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin:0 0 8px}
+.pt-lblrow .pt-lbl{margin:0}
+.pt-dd{display:grid;gap:7px;padding:10px 12px;border-radius:14px;background:var(--fill,var(--line2));border:1px solid transparent}
+.pt-dd[data-t="mid"]{border-color:var(--mid-soft)}.pt-dd[data-t="low"]{border-color:var(--low-soft)}
+.pt-ddr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-ddl{font:600 0.8125rem var(--f-body);color:var(--ink2)}
+.pt-stp{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
+.pt-stp button{appearance:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);font:600 1.0625rem/1 var(--f-body);cursor:pointer;transition:transform .15s,background-color .2s}
+@media (hover:hover){.pt-stp button:hover{background:var(--c-soft)}}
+.pt-stp button:active{transform:scale(.86)}
+.pt-stp output{min-width:30px;text-align:center;font:600 0.9375rem var(--f-body);font-variant-numeric:tabular-nums;color:var(--ink)}
+.pt-auto{padding:2px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--ink2);font:600 0.6875rem/1.5 var(--f-mono)}
+.pt-lnk{appearance:none;border:0;background:none;padding:0;color:var(--c-ink,var(--ink));font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pt-lnk b{font-weight:700}
+.pt-lnk:disabled{color:var(--ink2);text-decoration:none;cursor:default}
+.pt-adv{margin:0;font-size:0.75rem;line-height:1.5;color:var(--ink2)}
+.pt-adv em{font-style:normal;font-weight:600}
+.pt-adv[data-r="trop court"] em{color:var(--low)}.pt-adv[data-r="large"] em{color:var(--mid)}
+.pt-plr{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pt-plan{appearance:none;padding:8px 14px;border-radius:99px;border:1px solid var(--c,var(--line));background:var(--c);color:var(--on-c);font:600 0.8125rem var(--f-body);cursor:pointer;transition:transform .15s,filter .2s,opacity .2s}
+@media (hover:hover){.pt-plan:hover{filter:brightness(1.06)}}
+.pt-plan:active{transform:scale(.95)}
+.pt-plan:disabled{opacity:.4;cursor:default}
+.pt-plan.all{border-color:var(--line);background:var(--surface);color:var(--ink)}
+@media (hover:hover){.pt-plan.all:hover{border-color:var(--c);background:var(--c-soft);filter:none}}
+.pt-pn{margin:0;font-size:0.75rem;color:var(--ink2)}
+.pt-cold .pt-dd{margin:0}
+.pt-cold:empty{display:none}
+@media (max-width:700px){
+  .pt-wrap{padding:max(14px,env(safe-area-inset-top)) 14px calc(44px + env(safe-area-inset-bottom))}
+  .pt-title{font-size:1.375rem}
+  .pt-metrics{grid-template-columns:1fr 1fr}
+  .pt-verdict{grid-column:1 / -1}
+  .pt-strip{height:42px}
+  .pt-row{grid-template-columns:40px minmax(0,1fr) auto}
+  .pt-row .pt-seg{grid-column:1 / -1;min-width:0}
+  .pt-tr2{grid-template-columns:40px minmax(0,1fr) auto}
+  .pt-tr2 .pt-ok{grid-column:3;grid-row:1}
+  .pt-tr2 .pt-op{grid-column:2 / -1;grid-row:2;justify-self:start;padding-left:0}
+  .pt-ok{width:38px;height:38px;padding:0}
+  .pt-ok span{display:none}
+  .pt-picks{grid-template-columns:1fr 1fr}
+  .pt-flt button{padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){.pt-page *{animation:none!important;transition:none!important}}
+
+/* ===== index152 (suite) : collèges superposés (.pt-ovw / .pt-lane / .pt-b2) et boutons d'annulation ===== */
+.pt-ovt{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font:600 0.8125rem var(--f-body);color:var(--ink2);-webkit-user-select:none;user-select:none}
+.pt-ovt input{appearance:none;flex:none;position:relative;width:34px;height:20px;margin:0;border-radius:99px;background:var(--line);cursor:pointer;transition:background-color .2s}
+.pt-ovt input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s var(--hm-ez,cubic-bezier(.2,.85,.25,1))}
+.pt-ovt input:checked{background:var(--c,var(--ink))}
+.pt-ovt input:checked::after{transform:translateX(14px)}
+.pt-ovt input:focus-visible{outline:2px solid var(--c,var(--ink));outline-offset:2px}
+.pt-ovt input:checked + span{color:var(--ink)}
+.pt-strip.ov{display:block;height:auto}
+.pt-ovw{display:flex;gap:3px;align-items:stretch}
+.pt-lanes{display:grid;gap:4px;min-width:0;align-content:start;background-image:repeating-linear-gradient(90deg,var(--line2) 0,var(--line2) 1px,transparent 1px,transparent calc(100% / var(--nd,1)));border-radius:9px}
+.pt-lane{position:relative;height:32px}
+.pt-b2{position:absolute;top:0;bottom:0;display:flex;min-width:0;border-radius:9px;background:var(--c-soft);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-mid);transition:left .28s var(--hm-ez,cubic-bezier(.2,.85,.25,1)),width .28s var(--hm-ez,cubic-bezier(.2,.85,.25,1)),box-shadow .2s}
+.pt-b2[data-t="mid"]{box-shadow:inset 0 0 0 1px var(--c-mid),inset 0 -3px 0 var(--mid)}
+.pt-b2[data-t="low"]{box-shadow:inset 0 0 0 1px var(--c-mid),inset 0 -3px 0 var(--low)}
+.pt-fresh .pt-b2{animation:pt-grow .6s var(--hm-ez,cubic-bezier(.2,.85,.25,1)) backwards;animation-delay:calc(220ms + var(--d,0ms))}
+.pt-b2n{appearance:none;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:0 6px;border:0;border-radius:9px;background:none;color:inherit;font:600 0.75rem var(--f-body);cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;overflow:hidden;white-space:nowrap}
+.pt-b2n span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pt-b2n:focus-visible{outline:2px solid var(--c);outline-offset:1px}
+/* poignées DANS la barre (deux barres qui se touchent n'ont donc jamais des poignées l'une sur l'autre) */
+.pt-hl,.pt-hr{position:absolute;top:0;bottom:0;width:min(11px,34%);z-index:2;cursor:ew-resize;touch-action:none}
+.pt-hl{left:0}.pt-hr{right:0}
+.pt-hl::after,.pt-hr::after{content:"";position:absolute;top:50%;width:3px;height:44%;min-height:10px;margin-top:-22%;border-radius:2px;background:var(--c);opacity:.55;transition:opacity .2s,height .2s}
+.pt-hl::after{left:max(1px,calc(50% - 1.5px))}.pt-hr::after{right:max(1px,calc(50% - 1.5px))}
+@media (hover:hover){.pt-b2:hover .pt-hl::after,.pt-b2:hover .pt-hr::after{opacity:1}}
+.pt-b2.pt-ovd{z-index:5;transition:none;box-shadow:0 12px 24px -8px rgba(0,0,0,.34),0 0 0 2px var(--c)}
+.pt-b2.pt-ovd .pt-hl::after,.pt-b2.pt-ovd .pt-hr::after{opacity:1}
+.pt-b2.pt-ovd::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);padding:3px 9px;border-radius:99px;background:var(--ink);color:var(--surface);font:600 0.6875rem/1.5 var(--f-body);white-space:nowrap;pointer-events:none;z-index:6}
+.pt-dragging .pt-b2n{cursor:grabbing}
+.pt-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pt-plan.undo,.pt-plan.all.undo{background:none;color:var(--ink2);border-color:var(--line)}
+@media (hover:hover){.pt-plan.undo:hover,.pt-plan.all.undo:hover{border-color:var(--ink2);background:var(--line2);color:var(--ink);filter:none}}
+/* téléphone : un jour = au moins 22 px, la frise défile sur le côté (le doigt sur le vide fait défiler, sur une barre il la tire) */
+@media (max-width:700px){.pt-lane{height:36px}.pt-ovt span{font-size:0.75rem}.pt-hl,.pt-hr{width:min(18px,34%)}.pt-strip.ov{overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}.pt-lanes{min-width:calc(var(--nd,1) * 22px)}.pt-ovw .pt-blk.fin{flex:none!important;min-width:64px}.pt-ovw .pt-flag{flex:none}}
+</style>
 <script>
 /* ======================================================================
    SOMMAIRE DU JAVASCRIPT (repères à chercher : « §J » suivi du numéro)
@@ -5651,6 +6039,8 @@ window.MFiche = api;
            — la fenêtre d'écriture (erw*) et le nettoyage du HTML (erwSanitize) sont en §J10, juste après les notes
      §J42  Fiches LiSA par item : module <script id="mf-js"> + <style id="m90-css">, juste avant le script principal (window.MFiche)
      §J43  Tableau de bord (cartes), liaison fiches, recherche ⌘K, glisser une ligne (placée juste avant §J37)
+     §J44  Mode Partiels (index149, validation index150, glisser-déposer index151, jours par collège + Planifier index152) : carte du Tableau de bord, page #pt-page (assistant, vue d'ensemble, tri des items), bouton Valider ;
+           placée juste avant « Démarrage » ; son CSS est dans <style id="pt-css"> juste avant le script principal
 
    FORME DE state (§J6)
      tours     { clé d'item : [ { d:'AAAA-MM-JJ', s:'ok'|'mid'|'low' }, … ] }
@@ -5659,7 +6049,9 @@ window.MFiche = api;
      anki      { clé : … }      todos [ … ]      notes { clé : texte }      deadlines { collège : date }
      ign       { clé : 1 } (items non prévus)      pins [ collèges épinglés ]      cur : collège en cours
      mf        { 'd:209:3':1, 'f:…':1, 'n:…':texte, 'h:…':surlignages, last:'209:6:horodatage' } (fiches LiSA, §J42)
-     jm        réglages de la méthode des J { all, cols, max, x, adapt, dl, stg }
+     jm        réglages de la méthode des J { all, cols, max, x, adapt, dl, stg, pe, pt }
+               jm.pt (index149, §J44) = mode Partiels { date, cols:[collèges dans l'ordre], lv:{clé:'f'|'s'|'x'}, since, fin, cap, dn:{clé:{d,a}} (validé ici, index152), dd:{collège:jours} (jours choisis, index152), ov, rg:{collège:{s,e}}, pl:{collège:{a,r}} (superposition et planification, index152) } (sv supprimé en index150) ;
+               rangé dans jm (comme jm.pe) pour ne pas ajouter de champ à state : aucun des 7 endroits à toucher
      work      { 'AAAA-MM-JJ' : secondes } temps de travail au chrono / pomodoro (index99, §J26) ; un jour sans chrono n'a pas de clé
 
    ⚠ AJOUTER UN CHAMP À state : 6 ENDROITS, sinon il se perd en silence
@@ -6766,7 +7158,7 @@ var ICON_CHEV = '<svg class="chev" width="16" height="16" viewBox="0 0 16 16" fi
    ====================================================================== */
 /* ---------- État ---------- */
 var LS_DL = 'carnet-edn-dl', LS_JM = 'carnet-edn-jm', LS_IGN = 'medisam-ign', LS_PIN = 'medisam-pins', LS_CUR = 'medisam-cur', LS_MF = 'medisam-mf', LS_FLASH = 'medisam-flash';
-var state = { tours:{}, plan:{}, anki:{}, todos:[], days:{}, stw:{}, notes:{}, deadlines:{}, ign:{}, pins:[], cur:'', mf:{}, work:{}, flash:{}, jm:{ all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef() } };
+var state = { tours:{}, plan:{}, anki:{}, todos:[], days:{}, stw:{}, notes:{}, deadlines:{}, ign:{}, pins:[], cur:'', mf:{}, work:{}, flash:{}, jm:{ all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef(), pt:ptDef() } };
 /* index148 : NOTE_CAP = note simple d'un item (textarea, 4000 car.) ; ERR_CAP = entrée du carnet d'erreurs (clé 'e:'+item,
    HTML enrichi + images en base64, §J10). ⚠ Avant index148 TOUTES les notes passaient par slice(0,4000) ici : une erreur
    longue ou contenant une image était donc coupée au premier rechargement (lecture du localStorage, applyRemote,
@@ -6933,9 +7325,55 @@ function sanitizePe(o){
   if(o.nv && typeof o.nv === 'object') Object.keys(o.nv).slice(0, 80).forEach(function(c){ if(o.nv[c]) r.nv[c] = 1; });
   return r;
 }
+/* index149 : Mode Partiels (§J44). Rangé dans state.jm.pt, comme state.jm.pe : il voyage avec jm (localStorage, base en ligne, sauvegarde .json)
+   sans nouveau champ de state, donc sans la règle des 7 endroits. date = UN SEUL jour pour tous les partiels ; cols = collèges au programme
+   dans l'ordre de passage ; lv = niveau choisi à la main par item ('f' à fond, 's' survol, 'x' sauté) : absent = niveau automatique ;
+   since = jour où le mode a été commencé (index150 : un survol est « fait » s'il a une carte validée d'après ce jour) ; fin = jours de
+   révision finale ; cap = capacité par jour en « items équivalents ». L'ancien champ sv (index149, marque « + ») est ignoré.
+   index152 : dn = items validés dans Partiels { clé : { d:jour, a:0|1 } } (la validation n'écrit plus dans le planning) ; dd = jours de travail
+   choisis par collège { id : 1..120 } (absent = automatique) ; ov / rg = collèges superposés et leurs plages de dates ; pl = ce que « Planifier » a posé dans le planning
+   (de quoi l'annuler). */
+function ptDef(){ return { date:'', cols:[], lv:{}, since:'', fin:3, cap:6, dn:{}, dd:{}, ov:0, rg:{}, pl:{} }; }
+function sanitizePt(o){
+  var r = ptDef(); if(!o || typeof o !== 'object') return r;
+  if(typeof o.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.date)) r.date = o.date;
+  if(typeof o.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.since)) r.since = o.since;
+  if(Array.isArray(o.cols)) o.cols.forEach(function(id){
+    if(r.cols.indexOf(id) < 0 && COLLEGES.some(function(c){ return c.id === id; })) r.cols.push(id);
+  });
+  if(o.lv && typeof o.lv === 'object') Object.keys(o.lv).slice(0, 2000).forEach(function(k){ var v = o.lv[k]; if(ITEM_BY_KEY[k] && (v === 'f' || v === 's' || v === 'x')) r.lv[k] = v; });
+  if(Number.isInteger(o.fin) && o.fin >= 0 && o.fin <= 14) r.fin = o.fin;
+  if(Number.isInteger(o.cap) && o.cap >= 1 && o.cap <= 30) r.cap = o.cap;
+  /* index152 : dn[clé] = { d, a } = item validé dans Partiels (a:1 = un tour a été créé par cette validation) ; dd[collège] = jours de travail choisis */
+  if(o.dn && typeof o.dn === 'object') Object.keys(o.dn).slice(0, 2000).forEach(function(k){
+    var v = o.dn[k]; if(ITEM_BY_KEY[k] && v && typeof v.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.d)) r.dn[k] = { d:v.d, a:v.a ? 1 : 0 };
+  });
+  if(o.dd && typeof o.dd === 'object') Object.keys(o.dd).slice(0, 80).forEach(function(id){
+    var v = o.dd[id]; if(COLLEGES.some(function(c){ return c.id === id; }) && Number.isInteger(v) && v >= 1 && v <= 120) r.dd[id] = v;
+  });
+  /* index152 : ov = collèges superposés ; rg[collège] = { s, e } plage de dates de la barre ; pl[collège] = { a:{clé:jour} cartes posées par Planifier, r:[[jour, carte]] cartes déplacées } */
+  var DT = /^\d{4}-\d{2}-\d{2}$/, okCol = function(id){ return COLLEGES.some(function(c){ return c.id === id; }); };
+  r.ov = o.ov ? 1 : 0;
+  if(o.rg && typeof o.rg === 'object') Object.keys(o.rg).slice(0, 80).forEach(function(id){
+    var v = o.rg[id]; if(okCol(id) && v && DT.test(v.s) && DT.test(v.e) && v.s <= v.e) r.rg[id] = { s:v.s, e:v.e };
+  });
+  if(o.pl && typeof o.pl === 'object') Object.keys(o.pl).slice(0, 80).forEach(function(id){
+    var v = o.pl[id]; if(!okCol(id) || !v || typeof v !== 'object') return;
+    var e = { a:{}, r:[] };
+    if(v.a && typeof v.a === 'object') Object.keys(v.a).slice(0, 300).forEach(function(k){ if(ITEM_BY_KEY[k] && typeof v.a[k] === 'string' && DT.test(v.a[k])) e.a[k] = v.a[k]; });
+    if(Array.isArray(v.r)) v.r.slice(0, 300).forEach(function(q){
+      if(!Array.isArray(q) || typeof q[0] !== 'string' || !DT.test(q[0]) || !q[1] || typeof q[1].k !== 'string' || !ITEM_BY_KEY[q[1].k]) return;
+      var sl = { k:q[1].k }; if(q[1].p) sl.p = 1; if(q[1].o === 'e' || q[1].o === 'j' || q[1].o === 'ej') sl.o = q[1].o; if(q[1].e) sl.e = 1;
+      e.r.push([q[0], sl, Number.isInteger(q[2]) && q[2] >= 0 && q[2] < 40 ? q[2] : 0]);
+    });
+    if(Object.keys(e.a).length || e.r.length) r.pl[id] = e;
+  });
+  return r;
+}
 function sanitizeJm(o){
-  var r = { all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef() }; if(!o || typeof o !== 'object') return r;
+  var r = { all:null, cols:{}, max:8, x:{}, adapt:true, dl:true, stg:true, pe:peDef(), pt:ptDef() }; if(!o || typeof o !== 'object') return r;
   r.pe = sanitizePe(o.pe);
+  r.pt = sanitizePt(o.pt);
   r.adapt = o.adapt !== false; r.dl = o.dl !== false; r.stg = o.stg !== false;
   r.all = jmCfg(o.all);
   if(o.cols && typeof o.cols === 'object') COLLEGES.forEach(function(c){ var v = jmCfg(o.cols[c.id]); if(v) r.cols[c.id] = v; });
@@ -8318,7 +8756,7 @@ document.addEventListener('click', function(e){
   if(b.id === 'jm-one'){ jmApply(false); return; }
   if(b.id === 'jm-all'){ jmApply(true); return; }
   if(b.id === 'jm-off'){
-    var bf = JSON.stringify(state.jm); state.jm = { all:null, cols:{}, max:state.jm.max, x:{}, adapt:state.jm.adapt, dl:state.jm.dl, stg:state.jm.stg, pe:state.jm.pe }; persist(); jmClose(); renderAll();
+    var bf = JSON.stringify(state.jm); state.jm = { all:null, cols:{}, max:state.jm.max, x:{}, adapt:state.jm.adapt, dl:state.jm.dl, stg:state.jm.stg, pe:state.jm.pe, pt:state.jm.pt }; persist(); jmClose(); renderAll();
     toast('Méthode des J désactivée', function(){ state.jm = sanitizeJm(JSON.parse(bf)); persist(); renderAll(); }); return;
   }
   if(b.id === 'jm-offcol'){
@@ -9191,7 +9629,7 @@ function todayHTML(t0){
      sous « Temps de travail », en version compacte (cf. .dsh-left .dsh-hm). */
   var fp = (tdyChipsHTML(t0).match(/<span class="tdy-pill"[\s\S]*<\/span>/) || [''])[0];
   if(fp) rv = rv.replace(/<\/section>$/, '<div class="dsh-foc">' + fp + '</div></section>');
-  return head + '<div class="dsh-wrap"><div class="dsh-left"><div class="tdy dsh"><div class="tdy-main">' + daysLoop('<div class="days tdy-days">', t0, 1, t0) + '</div></div>' + wkc + dashWork() + dashHeat() + '</div>'+
+  return head + ptDashHTML() + '<div class="dsh-wrap"><div class="dsh-left"><div class="tdy dsh"><div class="tdy-main">' + daysLoop('<div class="days tdy-days">', t0, 1, t0) + '</div></div>' + wkc + dashWork() + dashHeat() + '</div>'+
     '<div class="dsh-grid"><div class="dsh-c">' + dashCollege() + dashNext(t0) + rv + '</div><div class="dsh-c">' + dashCarnet() + tk + dashPace() + '</div></div></div>';
 }
 function daysLoop(out, S, N, t0){
@@ -9393,7 +9831,7 @@ function pePrune(){
   });
   if(ch) persist();
 }
-function renderAll(){ pePrune(); profBubRefresh(); applyHue(); renderHero(); renderBanner(); renderSelect(); renderSort(); renderChips(); renderList(); renderColleges(); renderPlan(); renderTabs(); renderTodo(); if(window.MFiche && window.MFiche.sync) window.MFiche.sync(); }
+function renderAll(){ pePrune(); profBubRefresh(); applyHue(); renderHero(); renderBanner(); renderSelect(); renderSort(); renderChips(); renderList(); renderColleges(); renderPlan(); renderTabs(); renderTodo(); ptBtnRefresh(); ptLive(); if(window.MFiche && window.MFiche.sync) window.MFiche.sync(); }
 
 /* ======================================================================
    §J19 — Notification (toast)
@@ -12297,7 +12735,9 @@ function admBadgeRefresh(){
 document.addEventListener('visibilitychange', function(){ if(!document.hidden && isAdmin) admBadgeRefresh(); });
 function admCheck(user){
   var ok = !!(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL && (user.email_confirmed_at || user.confirmed_at));
+  var was = isAdmin;
   isAdmin = ok; admBtn.hidden = !ok;
+  if(was !== ok){ try{ if(!ok && ptIsOpen) ptShow(false); renderPlan(); }catch(e){} }   /* index155 : la carte Partiels (bêta, modérateur seulement) apparaît / disparaît */
   clearInterval(admBadgeT);
   if(ok){ admBadgeRefresh(); admBadgeT = setInterval(admBadgeRefresh, 90000); }
   else { admNew.sug = 0; admNew.usr = 0; admBadgePaint(); }
@@ -13510,6 +13950,7 @@ function ckIndex(){
   add('Actions', 'Réglages', 'Profil, affichage, révisions, données', 'set', function(){ setSettings(true); }, 'paramètres parametres préférences');
   add('Actions', 'Statistiques', 'Maîtrise, rythme, items de référence', 'act', function(){ stShow(true); }, 'stats rythme');
   add('Actions', 'Carnet d’erreurs', 'Ce que j’ai raté', 'err', function(){ erShow(true, 'all'); }, 'erreurs');
+  if(ptBeta()) add('Actions', 'Mode Partiels', 'Date, ordre des collèges, À faire aujourd’hui', 'act', function(){ ptShow(true); }, 'partiels examens épreuves révisions préparer');   /* index155 : bêta */
   add('Actions', 'Heatmap des items', 'Une case par item de référence', 'col', function(){ hmShow(true); }, 'carte chaleur');
   add('Actions', 'Basculer clair / sombre', 'Apparence', 'act', function(){ var b = $('theme-btn'); if(b) b.click(); }, 'thème theme nuit jour mode');
   add('Actions', 'Revoir le tutoriel', 'Visite guidée', 'act', function(){ tourStart(true); }, 'aide');
@@ -15316,6 +15757,1274 @@ function hmShow(on, arg){
     });
   }
 }
+
+/* ======================================================================
+   §J44 — Mode Partiels (index149 ; validation : index150, sans écriture dans le planning depuis index152 ; glisser-déposer des blocs : index151 ;
+   jours par collège + bouton Planifier : index152)
+   Gère : la carte « Partiels » du Tableau de bord (.pt-dc, bouton [data-pt-open] ; elle a remplacé le bouton d'en-tête #pt-open en index151) et
+   une page plein écran (#pt-page, créée ici en JS) à 3 vues :
+     « setup »  assistant : date UNIQUE des partiels, jours de révision finale, capacité par jour, collèges au programme ;
+     « home »   vue d'ensemble : J-xx, jours de travail, charge à tenir + verdict, planning par blocs (un bloc par collège, dans l'ordre
+                choisi), « À faire aujourd'hui » (avec sa jauge et le bouton Valider), une carte par collège (barre À fond / Survol / Sauté) ;
+     « col »    tri des items d'un collège en 3 niveaux (À fond / Survol / Sauté), actions en lot, bouton « Valider » par item.
+   Données : state.jm.pt = { date:'AAAA-MM-JJ' (une seule date pour tous les partiels), cols:[id de collège, dans l'ordre de passage],
+     lv:{ clé d'item : 'f'|'s'|'x' } (niveaux choisis À LA MAIN seulement ; absent = niveau automatique),
+     since:'AAAA-MM-JJ' (jour où le mode a été commencé : sert à savoir si un survol a été fait depuis),
+     fin: jours de révision finale (0-14), cap: capacité en « items équivalents » par jour (1-30),
+     dn:{ clé d'item : { d:'AAAA-MM-JJ' jour de validation, a:0|1 (1 = la validation a créé un tour) } } (index152, remplace la carte validée du planning),
+     dd:{ id de collège : nombre de jours de travail choisis, 1-120 } (index152 ; absent = automatique),
+     ov:0|1 (index152 : collèges SUPERPOSÉS, case « Superposer »), rg:{ id : { s, e } } (plage de dates choisie de chaque barre quand ov = 1),
+     pl:{ id de collège : { a:{ clé : jour } cartes posées par « Planifier », r:[[jour, carte, rang dans la journée]] cartes déplacées à leur place } } (de quoi « Annuler la planification ») }.
+     Rangé DANS state.jm, comme state.jm.pe (index60) : il voyage avec jm (localStorage, base en ligne, sauvegarde .json) sans nouveau champ de state,
+     donc sans la règle des 7 endroits. ptDef / sanitizePt sont en §J6 (à côté de peDef / sanitizePe).
+   Règles voulues par Sam :
+     - 22 nov. : toutes les épreuves tombent le même jour (une seule date) ; « Survol » ne compte PAS comme un tour.
+     - 23 nov. (index152, suite) : « un bouton pour annuler la planification et on revient comme on était » ; « qu'on puisse superposer des collèges, une
+       option à cocher, et au lieu d'une frise sur un seul plan, elles peuvent être superposées et on peut étirer ou raccourcir les bords de chaque collège ».
+     - 23 nov. (index152) : « quand je valide un cours dans Partiels, ça ne le met pas dans le planning » ; « décider du nombre de jours pour chaque
+       collège, avec un conseil en fonction du nombre d'items » ; « un bouton pour planifier les items que j'ai prévu de faire et de survoler jusqu'à
+       l'échéance que je me fixe pour le collège ».
+     - 23 nov. (index151) : « j'aime pas l'animation, on la change » (l'iris devient un fondu doux) et « on change l'emplacement du bouton » (carte du
+       Tableau de bord, plus de bouton dans l'en-tête) ; « glisser-déposer pour modifier l'ordre » sur la bande des blocs ; « quand je valide un cours à fond en bien compris,
+       il passe automatiquement en survolé : règle ça » (voir ptAuto).
+     - 23 nov. : « oublie le + du survol » (la marque « + » et state.jm.pt.sv n'existent plus) ; « valider les items quand on les a faits, et qu'ils
+       se mettent tout seul dans le planning ».
+   VALIDER (index152) : le bouton ✓ d'un item (« À faire aujourd'hui » et tri des items) NE TOUCHE PLUS AU PLANNING (index150 y posait une carte validée ;
+     Sam : « quand je valide un cours dans Partiels, ça ne le met pas dans le planning »). Il écrit seulement :
+     - jm.pt.dn[clé] = { d:jour, a:0|1 } : marque « validé ici » (a:1 = la validation a créé un tour, donc l'annuler le retire) ;
+     - À fond : fenêtre « Comment s'est passé ce tour ? » (#pt-feel, mêmes boutons que #pf du planning) puis VRAI tour dans state.tours.
+     - Survol : un seul clic, marque dn seule, SANS tour (le survol ne compte toujours pas comme un tour).
+     - repasser sur le bouton pressé = annuler (tour retiré si a:1, marque effacée). Annuler d'une validation faite hors Partiels (tour d'Items, carte
+       validée dans le planning) : message, on ne touche pas aux données des autres écrans. Anciennes cartes d'index150 / 151 : encore comprises (voir ptUnvalidate).
+     - ptApply (et non mutate) : l'instantané du toast « Annuler » couvre tours + jm.pt.dn.
+   Un survol est « fait » (ptUnit = 0) quand une marque jm.pt.dn ou une carte VALIDÉE du planning est datée d'après since (ptDM, recalculée par ptDoneMap), ou quand
+     un tour posé depuis since n'est pas « Difficile ». « À fond » se calcule toujours depuis les tours.
+   JOURS PAR COLLÈGE (index152) : jm.pt.dd[idCollège] = nombre de JOURS DE TRAVAIL choisis (absent = automatique, partage proportionnel au travail restant).
+     ptPlan découpe R.days (jours de travail, gardes / repos retirés) dans l'ordre des collèges : un collège à jours choisis prend exactement ce nombre
+     de jours, les autres se partagent le reste au prorata de leurs unités. Chaque x reçoit i0 (rang du 1er jour), n (jours), W (poids), start / end,
+     adv (CONSEIL : jours nécessaires à la capacité, d'après ses unités), tone (charge par jour) ; R.over = jours choisis qui dépassent la révision
+     finale, R.slack = jours libres à la fin. Plus aucun jour partagé entre deux collèges (index149 / 150 en partageaient).
+   SUPERPOSER (index152) : case #pt-ovt. Coché (jm.pt.ov = 1), chaque collège devient une BARRE de la frise (lignes empilées, ptLanes range les barres qui ne se
+     chevauchent pas sur la même ligne) avec sa plage jm.pt.rg[id] = { s, e } (dates de jours de travail) ; à l'activation, les plages sont reprises de la frise en
+     séquence (rien ne bouge), puis on tire un bord (poignée .pt-hl / .pt-hr) pour étirer ou raccourcir, ou le corps de la barre pour la décaler (pointeur : ptOvDown /
+     ptOvMove / ptOvEnd ; clavier : Maj + flèche = décaler, Alt + flèche = bord droit, Alt + Maj + flèche = bord gauche). Les − / + des jours déplacent le bord droit.
+     Plusieurs collèges peuvent partager les mêmes jours : « Charge à tenir » devient le jour le plus chargé (ptOvLoad, R.peak), « À faire aujourd'hui »
+     prend les collèges commencés, le plus proche de son échéance d'abord (ptAgCols). Décoché, la frise en séquence revient (plages et jours conservés).
+     Le glisser-déposer des blocs d'index151 est coupé tant que ov = 1.
+   ANNULER LA PLANIFICATION (index152) : jm.pt.pl[id] = { a:{clé:jour} cartes posées, r:[[jour, carte]] cartes retirées pour faire place }. ptUnplace retire les
+     cartes de a encore à faire (pas celles déjà validées), remet celles de r, efface pl[id]. Boutons : par collège (« Annuler la planification ») et global.
+   PLANIFIER (index152) : ptPlace pose de VRAIES cartes { k } dans state.plan, sur les jours du collège, répartis au prorata du travail (à fond d'abord,
+     survols ensuite). Replanifier déplace les cartes non validées des mêmes items (jours à venir). Un seul mutate() : toast « Annuler » complet.
+   Niveau automatique (ptAuto) tant que rien n'est choisi : À fond, SAUF si le dernier tour est « Bien compris » ET daté d'AVANT since (déjà appris
+     avant le mode Partiels : une passe rapide suffit) → Survol. Un tour fait depuis since reste donc « À fond » (index151 : avant, valider à fond en
+     « Bien compris » basculait aussitôt l'item en Survol). Rien n'est stocké : le niveau se déduit des tours, donc « Annuler » le remet tout seul.
+   GLISSER-DÉPOSER (index151) : sur la bande #pt-strip, un bloc de collège se saisit à la souris, au doigt ou au stylet (événements pointeur, seuil
+     5 px souris / 8 px tactile, touch-action:pan-y pour garder le défilement vertical). Pendant le glissement le bloc suit le pointeur, les autres
+     se décalent en direct (transform) ; au relâchement le bloc se pose dans sa case, puis ptMoveTo écrit P.cols, ptSave, ptHomeFill et ptFlip
+     anime les cartes. Toast « Annuler » ; Échap ou interruption = retour à l'ordre d'avant, sans rien écrire. Clavier : Maj + flèche gauche / droite
+     sur un bloc ; les flèches ↑ ↓ des cartes restent. Le clic qui suit un glissement est avalé (ptNoClick) pour ne pas ouvrir le collège.
+   Travail restant d'un item (ptUnit, en « items équivalents ») : sauté 0 ; survol 0,4 (0 une fois fait) ; à fond jamais vu 1,5 (cours + relecture) ;
+     à fond vu 1 fois 0,5 ; à fond ≥ 2 tours : 0 si le dernier est « ok », sinon 0,5.
+   « À faire aujourd'hui » (ptAgenda) : items validés aujourd'hui (en haut, cochés), puis les suivants, collège par collège dans l'ordre choisi,
+     jusqu'à la capacité du jour ; une jauge compte le travail fait (ptCredit) ; objectif atteint → bouton « Continuer » (ptMore).
+   Jours de travail : d'aujourd'hui jusqu'à la veille de la révision finale (date − fin jours) ; gardes et repos exclus ; jour de stage pesé 0,4
+     (comme peDays / jmDayW). Charge = travail restant ÷ jours pondérés, comparée à la capacité : ≤ 85 % « Tenable », ≤ 110 % « Serré », sinon « Trop chargé ».
+   Blocs : les jours pondérés sont répartis entre les collèges, dans l'ordre choisi, proportionnellement à leur travail restant. Le plan par blocs se
+     RECALCULE à chaque affichage (ptPlan) : rien n'est stocké, valider un item fait donc avancer tout seul les blocs.
+   Utilise : §J5 (today, parse, esc, keyOf, ITEM_BY_KEY, cap), §J6 (state, toursOf, lastDate, persist, ICON_CHECK, MAX, STAT), §J7 (mutate), §J11 (addDays, kindOf,
+     isStageDay), §J16 (dlDays, fmtDl), §J3 (COL_SHORT, collegeOfKey), §J18 (agoLabel), §J19 (toast), §J29 (reducedFx, EZ_SPRING, fxAdd, dlgOpen, dlgClose),
+     §J30 (stGo), ICON_L / ICON_X
+   Utilisé par : renderAll (ptBtnRefresh + ptLive), todayHTML (§J11, ptDashHTML), la palette ⌘K (ptShow), les cartes [data-pt-open] (écouteur de ce module)
+   ⚠ POINTS FRAGILES
+     - Tout le code d'écran lit state.jm.pt À CHAQUE FOIS via ptP() : sanitizeJm remplace l'objet à chaque rafraîchissement en ligne, ne jamais garder P.
+     - ptUnit dépend de ptDM : toujours passer par ptPlan / ptRender / ptLive (qui la recalculent) avant d'appeler ptStats ou ptUnit.
+     - ptLive est appelée à CHAQUE renderAll (synchro en ligne, annulation d'un toast, planning modifié ailleurs) : ptHomeFill ne réécrit que les blocs
+       dont le HTML a changé (cache ptHC). Ne jamais appeler mutate / persist depuis ptLive (boucle).
+     - Glisser-déposer : ptDrag garde les positions de départ des blocs (relatives à la bande) ; ptLive ne réécrit PAS la bande pendant un glissement ;
+       ptRender / ptShow(false) l'annulent (ptDragClean). Ne jamais mettre de transform ni de transition permanente sur .pt-blk sans relire ptDragStart.
+     - ptApply remplace mutate pour valider : il garde tours + jm.pt.dn. ptPlace, lui, passe par mutate (planning + tours seulement, jm intact).
+     - Les boutons de jours (data-pt=dstep) réécrivent la grille : ptDaysRefresh remet le focus sur le même bouton.
+     - L'annulation de la méthode des J (toast « Annuler » de jmApply, 7 s) restaure un instantané de state.jm ENTIER, partiels compris : changer ses
+       réglages de partiels pendant ces 7 secondes puis annuler les remet en arrière. Cas limite assumé.
+     - Une ancienne page (index148 ou avant) restée ouverte sur un autre appareil réécrit jm SANS pt (son sanitizeJm ignore la clé) : les réglages de
+       partiels disparaîtraient. Fermer les anciennes pages après la mise à jour.
+     - Les clés d'items (« 226@pneumo ») contiennent « @ » : toujours comparer dataset.k à la main, jamais l'écrire dans un sélecteur CSS.
+     - Ouverture / fermeture = fondu doux (ptIris, nom gardé) : opacité + léger zoom de #pt-page ; reducedFx() = affichage direct.
+     - La carte du Tableau de bord (ptDashHTML) est réécrite avec todayHTML ; ptBtnRefresh la remet à jour sur place (outerHTML) quand les données
+       changent sans que le Tableau de bord soit redessiné (ptSave) : ptDashLast garde le dernier HTML pour ne rien réécrire quand rien n'a changé.
+     - html.pt-on relève les fenêtres .cf (z-index 95) et le toast (90) au-dessus de la page (75) : #pt-feel et les confirmations restent visibles.
+   ====================================================================== */
+var ptIsOpen = false, ptView = 'home', ptColId = '', ptFlt = 'all', ptFrom = null, ptAnim = null, ptFreshT = 0, ptNavT = 0;
+var ptOv = null, ptCdH = '', ptDM = {}, ptHC = {}, ptMore = 0, ptFeelK = '', ptFeelBack = null, ptBusy = false, ptDrag = null, ptDragT = 0, ptNoClick = 0;
+var PT_LAB = { f:'À fond', s:'Survol', x:'Sauté' };
+var PT_FLAG = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5V2.8"/><path d="M4.5 3.6h8.6l-1.9 3.1 1.9 3.1H4.5"/></svg>';
+var PT_GEAR = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>';
+var ptFmtLong = new Intl.DateTimeFormat('fr-FR', { weekday:'long', day:'numeric', month:'long' });
+
+/* ---------- Données et calculs ---------- */
+function ptP(){ return state.jm.pt; }
+function ptCol(id){ for(var i = 0; i < COLLEGES.length; i++) if(COLLEGES[i].id === id) return COLLEGES[i]; return null; }
+function ptShort(c){ return cap(COL_SHORT[c.id] || c.id); }
+function ptD(s){ return s ? fmtDl.format(parse(s)) : ''; }
+function ptF1(n){ return String(Math.round(n * 10) / 10).replace('.', ','); }
+function ptRank(i){ return i === 0 ? '1er' : (i + 1) + 'e'; }
+function ptCfgOk(){ var P = ptP(); return !!(P.date && P.cols.length); }
+function ptAuto(k){ var t = toursOf(k); if(!t.length) return 'f'; var l = t[t.length - 1]; return (l.s === 'ok' && l.d < ptSince()) ? 's' : 'f'; }
+function ptLevel(k){ var v = ptP().lv[k]; return (v === 'f' || v === 's' || v === 'x') ? v : ptAuto(k); }
+function ptSince(){ var P = ptP(); return P.since || today(); }
+/* clé d'item -> date de la dernière validation depuis since : marques jm.pt.dn (validé ici, survols compris) + cartes VALIDÉES du planning
+   (validées dans le planning, ou posées par Partiels en index150 / 151) */
+function ptDoneMap(){
+  var m = {}, s0 = ptSince(), P = ptP();
+  Object.keys(P.dn).forEach(function(k){ var d = P.dn[k].d; if(d >= s0 && (!m[k] || d > m[k])) m[k] = d; });
+  Object.keys(state.plan).forEach(function(day){
+    if(day < s0) return;
+    state.plan[day].forEach(function(x){ if(x.k && x.x){ var d = x.d || day; if(!m[x.k] || d > m[x.k]) m[x.k] = d; } });
+  });
+  return m;
+}
+function ptSurvolDone(k){
+  if(ptDM[k]) return true;
+  var t = toursOf(k), l = t[t.length - 1];
+  return !!(l && l.d >= ptSince() && l.s !== 'low');
+}
+/* l'item a été validé (ici ou dans le planning) ou a un tour à cette date */
+function ptDoneOn(k, d){ return ptDM[k] === d || lastDate(k) === d; }
+function ptUnit(k){
+  var lv = ptLevel(k); if(lv === 'x') return 0;
+  if(lv === 's') return ptSurvolDone(k) ? 0 : .4;
+  var t = toursOf(k), n = t.length;
+  if(n === 0) return 1.5;
+  if(n === 1) return .5;
+  return t[n - 1].s === 'ok' ? 0 : .5;
+}
+/* travail compté pour un item validé aujourd'hui (jauge du jour) : survol 0,4 ; à fond : 1,5 si c'est son 1er tour, sinon 0,5 */
+function ptCredit(k){
+  if(ptLevel(k) === 's') return .4;
+  var t = toursOf(k), t0 = today();
+  for(var i = 0; i < t.length; i++) if(t[i].d === t0) return i === 0 ? 1.5 : .5;
+  return .5;
+}
+function ptStats(c){
+  var r = { n:c.items.length, f:0, s:0, x:0, U:0, seen:0 };
+  c.items.forEach(function(it){
+    var k = keyOf(it), lv = ptLevel(k);
+    r[lv]++; r.U += ptUnit(k);
+    if(toursOf(k).length) r.seen++;
+  });
+  return r;
+}
+/* jour (parmi days, pondérés) où le cumul de poids atteint w ; isEnd : dernier jour d'un bloc, sinon premier */
+function ptDayAt(days, w, isEnd){
+  if(!days.length) return '';
+  var c = 0;
+  for(var i = 0; i < days.length; i++){ c += days[i].w; if(isEnd ? c >= w - 1e-9 : c > w + 1e-9) return days[i].d; }
+  return days[days.length - 1].d;
+}
+/* CONSEIL (index152) : combien de jours de travail faut-il à ce collège pour tenir la capacité, d'après ses unités restantes (nouveau cours 1,5, relecture 0,5,
+   survol 0,4) et le poids de ses jours (stage 0,4) à partir de son 1er jour ; au-delà des jours disponibles on compte des jours pleins */
+function ptAdvise(R, x){
+  var U = x.st.U; if(U <= 0) return 0;
+  var cap = ptP().cap, acc = 0, n = 0, j = x.i0;
+  while(acc < U - 1e-9 && n < 400){ acc += cap * (j < R.days.length ? R.days[j].w : 1); n++; j++; }
+  var cnt = x.c.items.filter(function(it){ return ptUnit(keyOf(it)) > 0; }).length;     /* le planning accepte 40 cartes par jour au plus */
+  return Math.max(n, Math.ceil(cnt / 40));
+}
+/* clés des items qui ont une carte NON validée dans le planning, aujourd'hui ou plus tard */
+function ptPlannedMap(){
+  var m = {}, t0 = today();
+  Object.keys(state.plan).forEach(function(day){ if(day < t0) return; state.plan[day].forEach(function(s){ if(s.k && !s.x && !s.c && !s.s) m[s.k] = day; }); });
+  return m;
+}
+function ptPlan(){
+  ptDM = ptDoneMap();
+  var P = ptP(), t0 = today();
+  var R = { ok:false, dl:0, finStart:'', days:[], nDays:0, W:0, cols:[], U:0, cap:P.cap, per:0, ratio:0, tone:'ok', excess:0, over:0, slack:0, manual:false };
+  if(!P.date) return R;
+  R.ok = true; R.dl = dlDays(P.date); R.finStart = addDays(P.date, -P.fin);
+  for(var d = t0, g = 0; d < R.finStart && g < 500; d = addDays(d, 1), g++){
+    if(kindOf(d)) continue;                                   /* garde, repos : aucun travail */
+    R.days.push({ d:d, w:isStageDay(d) ? .4 : 1 });
+  }
+  R.nDays = R.days.length;
+  R.W = R.days.reduce(function(a, x){ return a + x.w; }, 0);
+  P.cols.forEach(function(id){ var c = ptCol(id); if(c) R.cols.push({ id:id, c:c, st:ptStats(c), start:'', end:'', i0:0, n:0, W:0, dd:0, adv:0, tone:'ok' }); });
+  R.U = R.cols.reduce(function(a, x){ return a + x.st.U; }, 0);
+  var capTot = P.cap * R.W;
+  R.ratio = capTot > 0 ? R.U / capTot : (R.U > 0 ? 9 : 0);
+  R.per = R.W > 0 ? R.U / R.W : (R.U > 0 ? 99 : 0);
+  R.excess = Math.max(0, R.U - capTot);
+  R.tone = (R.U === 0 || R.ratio <= .85) ? 'ok' : R.ratio <= 1.1 ? 'mid' : 'low';
+  /* index152 : découpage des jours de travail, dans l'ordre des collèges. Jours choisis (P.dd) = exactement ce nombre ; les autres se partagent le reste. */
+  var n = R.days.length, manN = 0, autoU = 0, nAuto = 0;
+  R.cols.forEach(function(x){ x.dd = P.dd[x.id] || 0; if(x.dd) manN += x.dd; else { autoU += x.st.U; nAuto++; } });
+  var Wauto = Math.max(0, R.W - manN * (n ? R.W / n : 1)), pos = 0, cumU = 0, accA = 0;
+  R.over = 0; R.manual = manN > 0;
+  R.cols.forEach(function(x){
+    var cnt = 0;
+    x.i0 = pos;
+    if(x.dd) cnt = x.dd;
+    else if(x.st.U > 0 || (autoU === 0 && nAuto > 0)){
+      cumU += autoU > 0 ? x.st.U : 1;
+      var target = Wauto * (autoU > 0 ? cumU / autoU : cumU / nAuto), j = pos;
+      while(j < n && accA < target - 1e-9){ accA += R.days[j].w; j++; }
+      cnt = j - pos;
+      if(cnt === 0 && x.st.U > 0 && pos < n){ cnt = 1; accA += R.days[pos].w; }
+    }
+    if(x.dd && pos + cnt > n){ R.over += pos + cnt - n; }
+    cnt = Math.max(0, Math.min(cnt, n - pos));
+    x.n = cnt; x.W = 0;
+    for(var q = pos; q < pos + cnt; q++) x.W += R.days[q].w;
+    x.start = cnt ? R.days[pos].d : ''; x.end = cnt ? R.days[pos + cnt - 1].d : '';
+    pos += cnt;
+  });
+  R.slack = n - pos; R.ov = !!P.ov; R.peak = 0; R.peakDay = ''; R.free = 0;
+  if(R.ov){
+    /* index152 : barres superposées. Plage choisie (P.rg) ramenée sur les jours de travail ; sans plage, la valeur de la frise en séquence. */
+    R.over = 0; R.slack = 0; R.manual = false;
+    R.cols.forEach(function(x){
+      var g = P.rg[x.id], q;
+      if(x.st.U === 0){ x.n = 0; x.W = 0; x.start = x.end = ''; return; }
+      if(g && n){
+        for(q = 0; q < n; q++){ if(R.days[q].d >= g.s) break; }
+        var a = q >= n ? n - 1 : q, b = -1;
+        for(q = n - 1; q >= 0; q--){ if(R.days[q].d <= g.e){ b = q; break; } }
+        if(b < a) b = a;
+        x.i0 = a; x.n = b - a + 1;
+      } else if(!x.n && n){ x.i0 = n - 1; x.n = 1; }
+      x.W = 0; for(q = x.i0; q < x.i0 + x.n; q++) x.W += R.days[q].w;
+      x.start = x.n ? R.days[x.i0].d : ''; x.end = x.n ? R.days[x.i0 + x.n - 1].d : '';
+    });
+  }
+  R.cols.forEach(function(x){
+    x.adv = ptAdvise(R, x);
+    var rt = x.W > 0 ? x.st.U / (P.cap * x.W) : (x.st.U > 0 ? 9 : 0);
+    x.tone = x.st.U === 0 || rt <= .85 ? 'ok' : rt <= 1.1 ? 'mid' : 'low';
+  });
+  if(R.ov) ptOvLoad(R, P);
+  return R;
+}
+/* charge de chaque jour quand les barres se superposent : le travail d'un collège se répartit sur SA plage au prorata du poids des jours ; le verdict
+   devient le jour le plus chargé (R.peak), « R.free » = jours de travail où aucun collège n'est prévu */
+function ptOvLoad(R, P){
+  var N = R.days.length, load = [], q;
+  for(q = 0; q < N; q++) load.push(0);
+  R.cols.forEach(function(x){ if(x.n && x.W > 0) for(q = x.i0; q < x.i0 + x.n; q++) load[q] += x.st.U * R.days[q].w / x.W; });
+  var peak = 0, pd = '', free = 0;
+  for(q = 0; q < N; q++){ var rate = load[q] / R.days[q].w; if(rate > peak + 1e-9){ peak = rate; pd = R.days[q].d; } if(load[q] === 0) free++; }
+  R.peak = peak; R.peakDay = pd; R.free = R.U > 0 ? free : 0;
+  R.per = peak; R.ratio = P.cap > 0 ? peak / P.cap : 9;
+  R.tone = R.U === 0 || R.ratio <= .85 ? 'ok' : R.ratio <= 1.1 ? 'mid' : 'low';
+  R.cols.forEach(function(x){
+    var m = 0; for(q = x.i0; q < x.i0 + x.n; q++){ var rr = load[q] / (P.cap * R.days[q].w); if(rr > m) m = rr; }
+    x.tone = x.st.U === 0 || m <= .85 ? 'ok' : m <= 1.1 ? 'mid' : 'low';
+  });
+}
+/* tours validés par jour sur les 14 derniers jours (stages compris) : un repère réel à côté de la capacité choisie */
+function ptPace(){
+  var t0 = today(), from = addDays(t0, -13), n = 0;
+  Object.keys(state.tours).forEach(function(k){ state.tours[k].forEach(function(x){ if(x.d >= from && x.d <= t0) n++; }); });
+  return n / 14;
+}
+/* « À faire aujourd'hui » : ce qui est déjà validé aujourd'hui (coché, en haut), puis les premiers items à travailler, collège par collège dans l'ordre
+   choisi, jusqu'à la capacité du jour. ptMore ajoute une capacité de plus à chaque « Continuer ». */
+/* index152 : en mode superposé, seuls les collèges dont la plage a commencé, celui qui finit le plus tôt d'abord */
+function ptAgCols(R, t0){
+  if(!R.ov) return R.cols;
+  return R.cols.filter(function(x){ return x.n && x.start <= t0; }).sort(function(a, b){ return a.end < b.end ? -1 : a.end > b.end ? 1 : R.cols.indexOf(a) - R.cols.indexOf(b); });
+}
+function ptAgenda(R){
+  var P = ptP(), t0 = today(), A = { head:'À faire aujourd’hui', note:'', rows:[], done:[], doneU:0, budget:0, more:false };
+  if(R.dl < 0){ A.head = 'Les partiels sont passés'; return A; }
+  if(R.dl === 0){ A.head = 'C’est aujourd’hui'; return A; }
+  var fin = t0 >= R.finStart;
+  if(fin) A.head = 'Révision finale';
+  else if(kindOf(t0)){ A.note = 'Jour de ' + (kindOf(t0) === 'g' ? 'garde' : 'repos') + ' : rien de prévu.'; return A; }
+  A.budget = P.cap * ((!fin && isStageDay(t0)) ? .4 : 1) + ptMore * P.cap;
+  R.cols.forEach(function(x){
+    x.c.items.forEach(function(it){
+      var k = keyOf(it); if(!ptDoneOn(k, t0)) return;
+      var u = ptCredit(k); A.doneU += u; A.done.push({ it:it, k:k, u:u, c:x.c, done:1 });
+    });
+  });
+  var used = A.doneU;
+  ptAgCols(R, t0).forEach(function(x){
+    var its = x.c.items.filter(function(it){ var k = keyOf(it); return ptUnit(k) > 0 && !ptDoneOn(k, t0); });
+    its.sort(function(a, b){ return (ptLevel(keyOf(a)) === 'f' ? 0 : 1) - (ptLevel(keyOf(b)) === 'f' ? 0 : 1); });
+    its.forEach(function(it){
+      if(used >= A.budget - 1e-9 && (A.rows.length || A.doneU > 0)) return;
+      var k = keyOf(it), u = ptUnit(k); used += u;
+      A.rows.push({ it:it, k:k, u:u, c:x.c });
+    });
+  });
+  if(A.rows.length) A.note = fin ? 'Plus de nouveau cours : relis et survole.' : (isStageDay(t0) ? 'Jour de stage : plus léger.' : '');
+  else if(A.doneU > 0 && ptRemaining(R) > 0){ A.note = 'Objectif du jour atteint.'; A.more = true; }
+  else if(R.ov && !A.doneU && ptRemaining(R) > 0 && !ptAgCols(R, t0).length){
+    var nx = ''; R.cols.forEach(function(x){ if(x.n && x.st.U > 0 && (!nx || x.start < nx)) nx = x.start; });
+    A.note = nx ? 'Aucun collège prévu aujourd’hui : le premier commence le '+ptD(nx)+'.' : 'Rien à faire pour le moment.';
+  }
+  else A.note = A.doneU > 0 ? 'Tout est fait.' : 'Rien à faire pour le moment.';
+  return A;
+}
+/* travail restant hors items déjà validés aujourd'hui */
+function ptRemaining(R){
+  var t0 = today(), u = 0;
+  R.cols.forEach(function(x){ x.c.items.forEach(function(it){ var k = keyOf(it); if(!ptDoneOn(k, t0)) u += ptUnit(k); }); });
+  return u;
+}
+
+/* ---------- Valider un item : marque « validé ici » (+ vrai tour si « À fond »), SANS toucher au planning ---------- */
+function ptOkSync(b, on){
+  b.setAttribute('aria-pressed', String(!!on));
+  b.setAttribute('aria-label', on ? 'Annuler la validation' : 'Valider');
+  b.title = on ? 'Validé aujourd’hui : annuler' : 'Valider : je l’ai fait';
+  var sp = b.querySelector('span'); if(sp) sp.textContent = on ? 'Fait' : 'Valider';
+}
+function ptOkHTML(k, on){
+  return '<button type="button" class="pt-ok" data-pt="ok" data-k="'+esc(k)+'" aria-pressed="'+(!!on)+'" aria-label="'+(on ? 'Annuler la validation' : 'Valider')+'" title="'+(on ? 'Validé aujourd’hui : annuler' : 'Valider : je l’ai fait')+'">'+ICON_CHECK+'<span>'+(on ? 'Fait' : 'Valider')+'</span></button>';
+}
+function ptTick(k){
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-page .pt-ok'), function(b){ if(b.dataset.k === k){ ptOkSync(b, true); fxAdd(b, 'pt-bump'); } });
+}
+function ptValidate(k, from){
+  if(ptBusy || !ITEM_BY_KEY[k]) return;
+  var t0 = today(), lv = ptLevel(k), tt = toursOf(k);
+  if(lv === 'x') return;
+  if(ptDoneOn(k, t0)){ toast('Déjà validé aujourd’hui.'); return; }
+  if(lv === 's' || tt.some(function(x){ return x.d === t0; })){
+    ptBusy = true; ptTick(k);
+    setTimeout(function(){ ptBusy = false; ptCommit(k, ''); }, reducedFx() ? 0 : 300);
+    return;
+  }
+  if(tt.length >= MAX){ toast('Cet item a déjà '+MAX+' tours.'); return; }
+  ptFeelOpen(k, from);
+}
+/* annulation propre à Partiels (index152) : instantané de ce que la modification touche — what : t = tours, d = marques jm.pt.dn, p = planning, l = jm.pt.pl, g = superposition
+   + jours (ov, rg, dd). mutate(), lui, ne garde que tours + planning. msg peut être une fonction (message connu après coup) ; fn qui renvoie false = rien n'est fait. */
+function ptSnap(what){
+  var P = ptP(), o = {};
+  if(what.indexOf('t') >= 0) o.t = state.tours;
+  if(what.indexOf('d') >= 0) o.d = P.dn;
+  if(what.indexOf('p') >= 0) o.p = state.plan;
+  if(what.indexOf('l') >= 0) o.l = P.pl;
+  if(what.indexOf('g') >= 0){ o.o = P.ov; o.g = P.rg; o.w = P.dd; }
+  return JSON.stringify(o);
+}
+function ptRestore(s){
+  var o = JSON.parse(s), P = ptP();
+  if('t' in o) state.tours = o.t;
+  if('d' in o) P.dn = o.d;
+  if('p' in o) state.plan = o.p;
+  if('l' in o) P.pl = o.l;
+  if('g' in o){ P.ov = o.o; P.rg = o.g; P.dd = o.w; }
+}
+function ptApply(fn, msg, what){
+  var snap = ptSnap(what || 'td'), r = fn(ptP()), text = typeof msg === 'function' ? msg() : msg;
+  if(r === false){ ptRestore(snap); toast(text); return; }
+  ptSave(); renderAll();
+  toast(text, function(){ ptRestore(snap); ptSave(); renderAll(); });
+}
+/* feel = '' : survol, marque seule ; 'ok' | 'mid' | 'low' : vrai tour avec ce ressenti */
+function ptCommit(k, feel){
+  var t0 = today(), tt = toursOf(k), adds = !!feel && !tt.some(function(x){ return x.d === t0; });
+  if(adds && tt.length >= MAX){ toast('Cet item a déjà '+MAX+' tours.'); return; }
+  var nth = tt.filter(function(x){ return x.d <= t0; }).length + 1;
+  var els = [$('pt-today')], first = ptRects(els);
+  ptApply(function(P){
+    P.dn[k] = { d:t0, a:adds ? 1 : 0 };
+    if(adds){
+      var arr = state.tours[k] = state.tours[k] || [];
+      arr.push({ d:t0, s:feel }); arr.sort(function(p, q){ return p.d < q.d ? -1 : p.d > q.d ? 1 : 0; });
+    }
+  }, adds ? 'Tour '+nth+' ajouté dans Items · '+STAT[feel] : ptLevel(k) === 's' ? 'Survol validé' : 'Validé (tour du jour déjà noté)');
+  ptFlip(els, first);
+}
+function ptDropTour(k, d){
+  var ta = state.tours[k] || [];
+  for(var j = ta.length - 1; j >= 0; j--){ if(ta[j].d === d){ ta.splice(j, 1); break; } }
+  if(!ta.length) delete state.tours[k];
+}
+function ptUnvalidate(k){
+  var P = ptP(), e = P.dn[k], t0 = today();
+  if(e && e.d === t0){
+    ptApply(function(Q){ if(e.a) ptDropTour(k, t0); delete Q.dn[k]; }, 'Validation annulée');
+    return;
+  }
+  /* cartes validées posées par Partiels en index150 / 151 : on les défait comme avant */
+  var a = state.plan[t0] || [], sl = null;
+  for(var i = 0; i < a.length; i++){ if(a[i].k === k && a[i].x){ sl = a[i]; break; } }
+  if(sl && sl.a !== undefined){
+    mutate(function(){ if(sl.a) ptDropTour(k, sl.d); sl.x = 0; delete sl.d; delete sl.a; }, 'Validation annulée');
+    return;
+  }
+  toast('Validé depuis Items ou le planning : annule-le là-bas.');
+}
+function ptFeelOpen(k, from){
+  var d = $('pt-feel'); if(!d) return;
+  ptFeelK = k; ptFeelBack = from || document.activeElement;
+  d.querySelector('.cf-box').setAttribute('data-h', collegeOfKey(k).hue);
+  $('pt-feel-n').textContent = ITEM_BY_KEY[k][1];
+  dlgOpen(d);
+  var b = d.querySelector('[data-ptf="ok"]'); if(b) b.focus({ preventScroll:true });
+}
+function ptFeelClose(feel){
+  var k = ptFeelK; ptFeelK = '';
+  dlgClose($('pt-feel'));
+  if(feel && k) ptCommit(k, feel);
+  var b = ptFeelBack; ptFeelBack = null;
+  if(!feel && b && b.isConnected && b.focus) b.focus({ preventScroll:true });
+}
+/* remet la page à jour quand les données changent sans elle (annulation d'un toast, synchro en ligne, planning modifié ailleurs) : appelée par renderAll */
+function ptLive(){
+  if(!ptIsOpen) return;
+  ptDM = ptDoneMap();
+  if(ptView === 'home'){ if(!(ptDrag && ptDrag.on) && !(ptOv && ptOv.on)) ptHomeFill(); }
+  else if(ptView === 'col'){ var c = ptCol(ptColId); if(c) ptColSync(c); }
+}
+/* carte « Partiels » du Tableau de bord (index151, remplace le bouton d'en-tête) : un seul bouton [data-pt-open], tout le contenu en dedans */
+var ptDashLast = '';
+/* index155 : MODE PARTIELS EN BÊTA = visible seulement pour le compte modérateur (ptBeta). Pour l'ouvrir à tout le monde
+   le jour où il est prêt : faire renvoyer true à ptBeta (et retirer cette remarque + celle du journal). */
+function ptBeta(){ return !!isAdmin; }
+function ptDashHTML(){
+  var h = '';
+  if(!ptBeta()){ ptDashLast = ''; return ''; }
+  try{
+    var flag = PT_FLAG, ex = ' aria-haspopup="dialog" aria-expanded="'+ptIsOpen+'"';
+    if(!ptCfgOk()){
+      h = '<button type="button" class="pt-dc" data-pt-open'+ex+'><span class="pt-dc-ic">'+flag+'</span>'+
+        '<span class="pt-dc-t"><b>Préparer mes partiels</b><small>Choisis la date et les collèges : Médisam calcule la charge par jour.</small></span>'+
+        '<span class="pt-dc-go">Commencer'+ICON_R+'</span></button>';
+    } else {
+      var R = ptPlan(), A = ptAgenda(R), P = ptP();
+      var j = R.dl > 0 ? 'J-' + R.dl : R.dl === 0 ? 'Aujourd’hui' : 'Passés';
+      var chip = R.dl < 0 ? '' : R.U === 0 ? 'Tout est prêt' : R.tone === 'ok' ? 'Tenable' : R.tone === 'mid' ? 'Serré' : 'Trop chargé';
+      var pct = A.budget > 0 ? Math.min(100, Math.round(A.doneU / A.budget * 100)) : 0;
+      var mid = A.budget > 0
+        ? '<span class="pt-dc-pg" aria-hidden="true"><i style="width:'+pct+'%"></i></span><small><b>'+ptF1(A.doneU)+'</b> / '+ptF1(A.budget)+' fait aujourd’hui</small>'
+        : '<small>'+esc(A.note || A.head)+'</small>';
+      h = '<button type="button" class="pt-dc" data-pt-open data-t="'+R.tone+'"'+ex+' aria-label="Mode Partiels : '+esc(j)+(chip ? ', '+esc(chip) : '')+'. Ouvrir"><span class="pt-dc-ic">'+flag+'</span>'+
+        '<span class="pt-dc-t"><b>Partiels · '+esc(j)+'</b><small>'+esc(ptFmtLong.format(parse(P.date)))+'</small></span>'+
+        '<span class="pt-dc-m">'+mid+'</span>'+(chip ? '<span class="pt-dc-chip">'+esc(chip)+'</span>' : '')+'<span class="pt-dc-go">'+ICON_R+'</span></button>';
+    }
+  }catch(er){ h = ''; }
+  ptDashLast = h; return h;
+}
+/* aria-expanded (et l'anneau de la carte) suit l'ouverture de la page, même si la carte a été réécrite entre-temps */
+function ptDashExp(){ var c = document.querySelector('[data-pt-open]'); if(c) c.setAttribute('aria-expanded', String(ptIsOpen)); }
+function ptBtnRefresh(){
+  var c = document.querySelector('.pt-dc'); if(!c) return;
+  var prev = ptDashLast, h = ptDashHTML();
+  if(h !== prev) c.outerHTML = h;
+}
+function ptSave(){ persist(); ptBtnRefresh(); }
+
+/* ---------- Construction des écrans ---------- */
+function ptMetricsHTML(R){
+  var P = ptP(), j = R.dl > 0 ? 'J-' + R.dl : R.dl === 0 ? 'Aujourd’hui' : 'Passés';
+  var chip = R.U === 0 ? 'Tout est prêt' : R.tone === 'ok' ? 'Tenable' : R.tone === 'mid' ? 'Serré' : 'Trop chargé';
+  var per = (R.W > 0 || R.U === 0) ? ptF1(R.per) : '—';
+  return '<div class="pt-m"><small>Partiels</small><b>'+j+'</b><em>'+esc(ptFmtLong.format(parse(P.date)))+'</em></div>'+
+    '<div class="pt-m"><small>Jours de travail</small><b>'+R.nDays+'</b><em>avant la révision finale · stages comptés à 40 %, gardes et repos retirés</em></div>'+
+    '<div class="pt-m pt-verdict" data-t="'+R.tone+'"><small>'+(R.ov ? 'Jour le plus chargé' : 'Charge à tenir')+'</small><b>'+per+'<i> /jour</i></b><span class="pt-chip">'+chip+'</span>'+
+    '<div class="pt-capr"><span>Capacité</span><div class="pt-stp" role="group" aria-label="Capacité par jour"><button type="button" data-pt="step" data-w="cap" data-d="-1" aria-label="Capacité moins un">−</button><output aria-live="polite">'+P.cap+'</output><button type="button" data-pt="step" data-w="cap" data-d="1" aria-label="Capacité plus un">+</button></div><span>/jour</span></div></div>';
+}
+/* combien d'items « À fond » faut-il passer en « Survol » pour tenir la capacité (gain réel de chacun, les plus lourds d'abord) ; n = -1 si même tout en survol ne suffit pas */
+function ptCut(R){
+  var g = [];
+  R.cols.forEach(function(x){ x.c.items.forEach(function(it){ var k = keyOf(it); if(ptLevel(k) === 'f'){ var d = ptUnit(k) - .4; if(d > 0) g.push(d); } }); });
+  g.sort(function(a, b){ return b - a; });
+  var need = R.excess, n = 0;
+  for(var i = 0; i < g.length && need > 1e-9; i++){ need -= g[i]; n++; }
+  return need > 1e-9 ? -1 : n;
+}
+function ptHintHTML(R){
+  var P = ptP(), pace = ptPace(), h = '', env = R.ov ? 'au plus' : 'environ';
+  if(R.dl < 0) return 'La date des partiels est passée : change-la dans les réglages (le curseur en haut à droite).';
+  if(R.W === 0 && R.U > 0) return '<b class="t">Aucun jour de travail</b> avant la révision finale : réduis-la dans les réglages ou saute des items.';
+  if(R.U === 0) return '<b class="t">Tout est prêt</b> : il ne reste ni cours à faire ni survol en attente.';
+  if(R.tone === 'ok') h = '<b class="t">Tenable</b> : '+env+' <b>'+ptF1(R.per)+'</b> items équivalents par jour pour une capacité de '+P.cap+'.';
+  else if(R.tone === 'mid') h = '<b class="t">Serré</b> : '+env+' <b>'+ptF1(R.per)+'</b> par jour pour une capacité de '+P.cap+'. Passer quelques cours de « À fond » à « Survol » allège vite.';
+  else {
+    var cut = ptCut(R);
+    h = '<b class="t">Trop chargé</b> : <b>'+ptF1(R.per)+'</b> par jour pour une capacité de '+P.cap+'. '+
+      (R.ov && R.excess <= 1e-9 ? 'Étire ou décale des barres pour mieux répartir le travail.' : cut < 0 ? 'Même tout en « Survol », ce serait trop : saute des items, réduis la révision finale ou monte la capacité.'
+               : 'Il suffirait de passer <b>'+cut+'</b> item'+(cut > 1 ? 's' : '')+' de « À fond » à « Survol » (ou d’en sauter).');
+  }
+  if(R.ov){
+    if(R.peakDay && R.U > 0) h += ' Jour le plus chargé : <b>'+esc(ptD(R.peakDay))+'</b>';
+    if(R.free > 0) h += ' <b>'+R.free+'</b> jour'+(R.free > 1 ? 's' : '')+' sans collège prévu.';
+  }
+  if(R.over > 0) h += ' <b class="t">Jours choisis trop nombreux</b> : ils dépassent de <b>'+R.over+'</b> jour'+(R.over > 1 ? 's' : '')+' le début de la révision finale.';
+  else if(R.manual && R.slack >= 1) h += ' Il te reste <b>'+R.slack+'</b> jour'+(R.slack > 1 ? 's' : '')+' libre'+(R.slack > 1 ? 's' : '')+' avant la révision finale.';
+  return h + ' <span>Un nouveau cours compte 1,5, une relecture 0,5, un survol 0,4. Ces 14 derniers jours : '+ptF1(pace)+' tour'+(pace >= 1.5 ? 's' : '')+' par jour.</span>';
+}
+/* rangée de chaque barre : la 1re rangée où elle ne chevauche rien (triées par début) */
+function ptLanes(R){
+  var cs = R.cols.filter(function(x){ return x.n > 0; }).sort(function(a, b){ return a.i0 - b.i0 || R.cols.indexOf(a) - R.cols.indexOf(b); });
+  var ends = [], of = {};
+  cs.forEach(function(x){
+    var L = -1, i;
+    for(i = 0; i < ends.length; i++){ if(ends[i] < x.i0){ L = i; break; } }
+    if(L < 0){ L = ends.length; ends.push(-1); }
+    ends[L] = x.i0 + x.n - 1; of[x.id] = L;
+  });
+  return { n:ends.length, of:of };
+}
+function ptStripOv(R){
+  var P = ptP(), N = R.days.length || 1, ln = ptLanes(R), rows = [], i;
+  for(i = 0; i < Math.max(1, ln.n); i++) rows.push('');
+  R.cols.forEach(function(x, ci){
+    if(!x.n) return;
+    rows[ln.of[x.id]] += '<div class="pt-b2" data-h="'+x.c.hue+'" data-id="'+x.id+'" data-i0="'+x.i0+'" data-n="'+x.n+'" data-t="'+x.tone+'" style="left:'+(x.i0 / N * 100)+'%;width:'+(x.n / N * 100)+'%;--d:'+Math.min(ci * 45, 360)+'ms">'+
+      '<span class="pt-hl" data-e="l" aria-hidden="true"></span>'+
+      '<button type="button" class="pt-b2n" data-pt="col" data-id="'+x.id+'" title="'+esc(x.c.name)+' · '+esc(ptD(x.start))+(x.n > 1 ? ' → '+esc(ptD(x.end)) : '')+' · '+x.n+' jour'+(x.n > 1 ? 's' : '')+'"><span>'+esc(ptShort(x.c))+'</span></button>'+
+      '<span class="pt-hr" data-e="r" aria-hidden="true"></span></div>';
+  });
+  return '<div class="pt-ovw"><div class="pt-lanes" data-nd="'+N+'" style="--nd:'+N+';flex:'+N+' 1 0">'+rows.map(function(r){ return '<div class="pt-lane">'+r+'</div>'; }).join('')+'</div>'+
+    (P.fin > 0 ? '<div class="pt-blk fin" data-id="fin" style="flex:'+P.fin+' 1 0" title="Révision finale : plus de nouveau cours"><span>Révision finale</span></div>' : '')+
+    '<div class="pt-flag" data-id="flag">'+PT_FLAG+'<span>Partiels</span></div></div>';
+}
+function ptStripHTML(R){
+  var P = ptP();
+  if(P.ov) return ptStripOv(R);
+  var h = R.cols.map(function(x, i){
+    var done = x.st.U === 0, fl = done ? .6 : Math.max(1, (x.start && x.end) ? daysBetween(x.start, x.end) + 1 : 1);
+    return '<button type="button" class="pt-blk'+(done ? ' done' : '')+'" data-h="'+x.c.hue+'" data-id="'+x.id+'" data-pt="col" style="flex:'+fl+' 1 0;--d:'+Math.min(i * 45, 360)+'ms" title="'+esc(x.c.name)+(x.start ? ' · '+ptD(x.start)+' → '+ptD(x.end) : '')+'">'+'<span>'+esc(ptShort(x.c))+'</span></button>';
+  }).join('');
+  if(P.fin > 0) h += '<div class="pt-blk fin" data-id="fin" style="flex:'+P.fin+' 1 0" title="Révision finale : plus de nouveau cours"><span>Révision finale</span></div>';
+  return h + '<div class="pt-flag" data-id="flag">'+PT_FLAG+'<span>Partiels</span></div>';
+}
+function ptAxisHTML(R){
+  var P = ptP();
+  return '<span>Aujourd’hui</span><span>'+(P.fin > 0 && R.W > 0 ? 'Dernier jour de nouveau cours : '+esc(ptD(addDays(R.finStart, -1))) : '')+'</span>';
+}
+function ptTodayRow(r){
+  var lv = ptLevel(r.k), tag = r.done ? 'Fait' : lv === 's' ? 'Survol' : r.u >= 1.5 ? 'Nouveau' : 'Relecture';
+  return '<div class="pt-tr2'+(r.done ? ' done' : '')+'" data-h="'+r.c.hue+'" data-k="'+esc(r.k)+'"><span class="pt-num">'+esc(String(r.it[0]))+'</span>'+
+    '<div class="pt-t"><b>'+esc(r.it[1])+'</b><small><span class="pt-tag">'+tag+'</span>'+esc(ptShort(r.c))+'</small></div>'+
+    '<button type="button" class="pt-op" data-pt="opn" data-k="'+esc(r.k)+'">Ouvrir</button>'+ptOkHTML(r.k, r.done)+'</div>';
+}
+function ptTodayHTML(R){
+  var A = ptAgenda(R), P = ptP(), pct = A.budget > 0 ? Math.min(100, Math.round(A.doneU / A.budget * 100)) : 0;
+  var h = '<div class="pt-th"><h3>'+A.head+'</h3>'+(A.note ? '<span class="pt-tn">'+esc(A.note)+'</span>' : '')+'</div>';
+  if(A.budget > 0 && (A.done.length || A.rows.length))
+    h += '<div class="pt-pg" role="img" aria-label="'+ptF1(A.doneU)+' fait sur '+ptF1(A.budget)+'"><i style="width:'+pct+'%"></i></div><p class="pt-pl"><b>'+ptF1(A.doneU)+'</b> / '+ptF1(A.budget)+' fait aujourd’hui</p>';
+  h += A.done.map(ptTodayRow).join('') + A.rows.map(ptTodayRow).join('');
+  if(A.more) h += '<button type="button" class="pt-btn pt-more" data-pt="more">Continuer : encore '+ptF1(P.cap)+'</button>';
+  return h;
+}
+/* bloc « jours + conseil + planifier » d'un collège (carte de la vue d'ensemble et tête de la vue collège) */
+function ptDaysHTML(x, planned){
+  if(x.st.U === 0) return '';
+  var P = ptP(), man = P.ov ? !!P.rg[x.id] : !!x.dd, np = 0, tot = x.c.items.filter(function(it){ return ptUnit(keyOf(it)) > 0; }).length;
+  x.c.items.forEach(function(it){ var k = keyOf(it); if(ptUnit(k) > 0 && planned[k]) np++; });
+  var adv = x.adv, rel = x.n < adv ? 'trop court' : x.n > adv + Math.max(1, Math.round(adv * .5)) ? 'large' : 'ok';
+  return '<div class="pt-dd" data-t="'+x.tone+'" data-id="'+x.id+'">'+
+    '<div class="pt-ddr"><span class="pt-ddl">'+(P.ov ? 'Plage' : 'Jours')+'</span><div class="pt-stp" role="group" aria-label="Jours pour '+esc(x.c.name)+'">'+
+      '<button type="button" data-pt="dstep" data-id="'+x.id+'" data-d="-1" aria-label="Un jour de moins">−</button><output aria-live="polite">'+x.n+'</output>'+
+      '<button type="button" data-pt="dstep" data-id="'+x.id+'" data-d="1" aria-label="Un jour de plus">+</button></div>'+
+      (man ? '<button type="button" class="pt-lnk" data-pt="dauto" data-id="'+x.id+'">Auto</button>' : '<span class="pt-auto">auto</span>')+'</div>'+
+    '<p class="pt-adv" data-r="'+rel+'">Conseil : <button type="button" class="pt-lnk" data-pt="dadv" data-id="'+x.id+'"'+(x.n === adv ? ' disabled' : '')+'><b>'+adv+' jour'+(adv > 1 ? 's' : '')+'</b></button> pour '+tot+' item'+(tot > 1 ? 's' : '')+' à faire, capacité '+P.cap+' par jour'+
+      (rel === 'trop court' ? ' · <em>trop court</em>' : rel === 'large' ? ' · <em>large</em>' : '')+'</p>'+
+    '<div class="pt-plr"><button type="button" class="pt-plan" data-pt="plan1" data-id="'+x.id+'"'+(x.n ? '' : ' disabled')+'>'+(np ? 'Replanifier' : 'Planifier')+' dans mon planning</button>'+
+      '</div><p class="pt-pn">'+(np ? np+' / '+tot+' planifiés' : 'Rien de planifié')+(ptHasPl(x.id) ? ' · <button type="button" class="pt-lnk" data-pt="unplan1" data-id="'+x.id+'">Annuler la planification</button>' : '')+'</p></div>';
+}
+function ptCardsHTML(R){
+  var last = R.cols.length - 1, planned = ptPlannedMap();
+  var h = R.cols.map(function(x, i){
+    var s = x.st;
+    return '<article class="pt-card" data-h="'+x.c.hue+'" data-id="'+x.id+'" style="--d:'+Math.min(i * 50, 400)+'ms">'+
+      '<div class="pt-ch"><span class="pt-rk">'+ptRank(i)+'</span><button type="button" class="pt-cn" data-pt="col" data-id="'+x.id+'">'+esc(x.c.name)+'</button>'+
+      '<span class="pt-mv"><button type="button" data-pt="mv" data-id="'+x.id+'" data-d="-1" aria-label="Passer avant" aria-disabled="'+(i === 0)+'">↑</button><button type="button" data-pt="mv" data-id="'+x.id+'" data-d="1" aria-label="Passer après" aria-disabled="'+(i === last)+'">↓</button></span></div>'+
+      '<div class="pt-bar" role="img" aria-label="'+s.f+' à fond, '+s.s+' en survol, '+s.x+' sautés"><i class="f" style="flex:'+s.f+' 1 0"></i><i class="s" style="flex:'+s.s+' 1 0"></i><i class="x" style="flex:'+s.x+' 1 0"></i></div>'+
+      '<p class="pt-k">'+s.n+' items · '+s.f+' à fond · '+s.s+' survol · '+s.x+' sauté'+(s.x > 1 ? 's' : '')+'</p>'+
+      '<p class="pt-k2">'+(s.U === 0 ? 'Rien à faire ici' : x.start ? esc(ptD(x.start))+' → '+esc(ptD(x.end)) : '—')+' · '+s.seen+'/'+s.n+' vus'+'</p>'+
+      ptDaysHTML(x, planned)+
+      '<button type="button" class="pt-go" data-pt="col" data-id="'+x.id+'">Trier les items</button></article>';
+  }).join('');
+  if(R.cols.length < COLLEGES.length) h += '<button type="button" class="pt-add" data-pt="setup">+ Ajouter un collège</button>';
+  return h;
+}
+/* les 6 blocs de la vue d'ensemble, par id d'élément */
+function ptHasPl(id){ var e = ptP().pl[id]; return !!(e && Object.keys(e.a).length); }
+function ptPlAny(){ return Object.keys(ptP().pl).some(ptHasPl); }
+function ptActsHTML(){
+  return '<button type="button" class="pt-plan all" data-pt="planall">Planifier tout dans mon planning</button>'+
+    (ptPlAny() ? '<button type="button" class="pt-plan all undo" data-pt="unplanall">Annuler la planification</button>' : '');
+}
+function ptStlHint(){ return ptP().ov ? '(tire un bord pour étirer ou raccourcir, glisse la barre pour la décaler)' : '(glisse un bloc pour changer l’ordre)'; }
+function ptHomeParts(R){
+  return { 'pt-metrics':ptMetricsHTML(R), 'pt-hint':ptHintHTML(R), 'pt-strip':ptStripHTML(R), 'pt-axis':ptAxisHTML(R), 'pt-today':ptTodayHTML(R), 'pt-grid':ptCardsHTML(R), 'pt-acts':ptActsHTML() };
+}
+function ptHomeHTML(R, p){
+  p = p || ptHomeParts(R);
+  return '<div id="pt-metrics" class="pt-metrics">'+p['pt-metrics']+'</div>'+
+    '<p id="pt-hint" class="pt-hint" data-t="'+R.tone+'">'+p['pt-hint']+'</p>'+
+    '<section aria-label="Planning par blocs"><div class="pt-lblrow"><p class="pt-lbl">Planning par blocs <span id="pt-stlh">'+ptStlHint()+'</span></p>'+
+      '<label class="pt-ovt" title="Chaque collège devient une barre : plusieurs peuvent se chevaucher, tu tires leurs bords"><input type="checkbox" id="pt-ovt" data-pt="ovt"'+(ptP().ov ? ' checked' : '')+'><span>Superposer les collèges</span></label></div>'+
+      '<div id="pt-strip" class="pt-strip'+(ptP().ov ? ' ov' : '')+'">'+p['pt-strip']+'</div><div id="pt-axis" class="pt-axis">'+p['pt-axis']+'</div></section>'+
+    '<section id="pt-today" class="pt-today" aria-label="À faire aujourd’hui">'+p['pt-today']+'</section>'+
+    '<section aria-label="Collèges au programme"><div class="pt-lblrow"><p class="pt-lbl">Collèges au programme <span>(le 1er passe en premier)</span></p><div id="pt-acts" class="pt-acts">'+p['pt-acts']+'</div></div><div id="pt-grid" class="pt-grid">'+p['pt-grid']+'</div></section>';
+}
+/* mise à jour sur place de la vue d'ensemble (sans rejouer les animations d'entrée) : seuls les blocs dont le HTML a changé sont réécrits */
+function ptHomeFill(R, bump){
+  R = R || ptPlan();
+  var p = ptHomeParts(R), pg0 = document.querySelector('#pt-today .pt-pg i'), w0 = pg0 ? pg0.style.width : '';
+  Object.keys(p).forEach(function(id){
+    if(ptHC[id] === p[id]) return;
+    var e = $(id); if(e) e.innerHTML = p[id];
+    ptHC[id] = p[id];
+  });
+  /* la jauge du jour repart de sa largeur précédente (le bloc est réécrit, donc la transition CSS ne jouerait pas) */
+  var pg1 = document.querySelector('#pt-today .pt-pg i');
+  if(pg1 && w0 && w0 !== pg1.style.width && pg1.animate && !reducedFx()) pg1.animate([{ width:w0 }, { width:pg1.style.width }], { duration:650, easing:EZ_SPRING });
+  var hn = $('pt-hint'); if(hn) hn.dataset.t = R.tone;
+  var Pv = ptP(), stp = $('pt-strip'), cb = $('pt-ovt'), sh = $('pt-stlh');
+  if(stp) stp.classList.toggle('ov', !!Pv.ov);
+  if(cb && cb.checked !== !!Pv.ov) cb.checked = !!Pv.ov;
+  if(sh) sh.textContent = ptStlHint();
+  if(bump){ var b = document.querySelector('#pt-metrics .pt-verdict b'); if(b) fxAdd(b, 'pt-bump'); }
+}
+function ptMetaHTML(k, it){
+  var t = toursOf(k), n = t.length;
+  var s = n ? n+' tour'+(n > 1 ? 's' : '')+' · '+agoLabel(lastDate(k)) : 'Jamais vu';
+  s += it.star === 'ref' ? ' · référence' : it.star === 'rel' ? ' · relecture' : '';
+  if(ptLevel(k) === 's' && ptSurvolDone(k)) s += ' · survol fait';
+  if(!ptP().lv[k]) s += ' · auto';
+  return esc(s);
+}
+function ptRowHTML(it, i){
+  var k = keyOf(it), lv = ptLevel(k), pos = lv === 'f' ? 0 : lv === 's' ? 1 : 2;
+  return '<li class="pt-row" data-k="'+esc(k)+'" data-lv="'+lv+'" style="--d:'+Math.min(i * 14, 420)+'ms"><span class="pt-num">'+esc(String(it[0]))+'</span>'+
+    '<div class="pt-t"><b>'+esc(it[1])+'</b><small>'+ptMetaHTML(k, it)+'</small></div>'+
+    ptOkHTML(k, ptDoneOn(k, today()))+
+    '<div class="pt-seg" role="group" aria-label="Niveau de l’item" style="--i:'+pos+'">'+['f', 's', 'x'].map(function(v){ return '<button type="button" data-pt="lv" data-k="'+esc(k)+'" data-v="'+v+'" aria-pressed="'+(lv === v)+'">'+PT_LAB[v]+'</button>'; }).join('')+'</div></li>';
+}
+function ptColHTML(c){
+  var s = ptStats(c), rel = c.items.filter(function(it){ return it.star !== 'ref'; }).length;
+  var flt = ['all', 'f', 's', 'x'], fl = { all:'Tous', f:'À fond', s:'Survol', x:'Sautés' };
+  ptCdH = ptColDaysHTML(c);
+  return '<div class="pt-colv" data-h="'+c.hue+'">'+
+    '<section class="pt-colhead"><div id="pt-cold" class="pt-cold">'+ptCdH+'</div><p class="pt-lead"><b>À fond</b> : un vrai tour, compté dans ta progression. <b>Survol</b> : une passe rapide, qui ne crée pas de tour. <b>Sauté</b> : tu ne le fais pas. Le niveau « auto » vient de tes tours. Le bouton <b>Valider</b> coche l’item fait (à fond, un tour est ajouté dans Items) : ton planning n’est pas touché, c’est <b>Planifier</b> qui y pose des cartes.</p>'+
+    '<div class="pt-bar" id="pt-colbar" role="img" aria-label="Répartition des niveaux"><i class="f"></i><i class="s"></i><i class="x"></i></div><p class="pt-k" id="pt-colk"></p>'+
+    '<div class="pt-batch"><button type="button" class="pt-btn" data-pt="bat" data-b="f">Tout à fond</button><button type="button" class="pt-btn" data-pt="bat" data-b="s">Tout en survol</button>'+
+    (rel ? '<button type="button" class="pt-btn" data-pt="bat" data-b="rel">Sauter les items hors référence ('+rel+')</button>' : '')+
+    '<button type="button" class="pt-btn" data-pt="bat" data-b="auto">Remettre en automatique</button></div>'+
+    '<div class="pt-flt" id="pt-flt" role="group" aria-label="Filtrer" style="--i:'+flt.indexOf(ptFlt)+'">'+flt.map(function(v){ return '<button type="button" data-pt="flt" data-v="'+v+'" aria-pressed="'+(ptFlt === v)+'">'+fl[v]+'</button>'; }).join('')+'</div></section>'+
+    '<ul class="pt-list" id="pt-list" data-flt="'+ptFlt+'" style="margin-top:14px">'+c.items.map(ptRowHTML).join('')+'</ul></div>';
+}
+function ptColStatFill(c){
+  c = c || ptCol(ptColId); if(!c) return;
+  var s = ptStats(c), bar = $('pt-colbar'), k = $('pt-colk');
+  if(bar){ var is = bar.children; is[0].style.flexGrow = s.f; is[1].style.flexGrow = s.s; is[2].style.flexGrow = s.x; Array.prototype.forEach.call(is, function(e){ e.style.flexShrink = 1; e.style.flexBasis = '0'; }); }
+  if(k) k.textContent = s.n+' items · '+s.f+' à fond · '+s.s+' survol · '+s.x+' sauté'+(s.x > 1 ? 's' : '')+' · '+s.seen+'/'+s.n+' déjà vus';
+}
+function ptDateNote(){
+  var P = ptP(); if(!P.date) return 'Choisis le jour des partiels.';
+  var n = dlDays(P.date);
+  return n > 0 ? '<b>J-'+n+'</b> · '+esc(ptFmtLong.format(parse(P.date))) : n === 0 ? '<b>C’est aujourd’hui</b>' : 'Cette date est passée.';
+}
+function ptStepHTML(w, v, lab, min, max){
+  return '<div class="pt-fld"><span>'+lab+'</span><div class="pt-stp" role="group" aria-label="'+lab+'"><button type="button" data-pt="step" data-w="'+w+'" data-d="-1" aria-label="Moins">−</button><output id="pt-o-'+w+'" aria-live="polite">'+v+'</output><button type="button" data-pt="step" data-w="'+w+'" data-d="1" aria-label="Plus">+</button></div></div>';
+}
+function ptPickNote(){
+  var P = ptP(), n = 0, u = 0;
+  P.cols.forEach(function(id){ var c = ptCol(id); if(c){ n++; u += c.items.length; } });
+  return n ? n+' collège'+(n > 1 ? 's' : '')+' choisi'+(n > 1 ? 's' : '')+' · '+u+' items' : 'Aucun collège choisi pour l’instant.';
+}
+function ptSetupHTML(){
+  var P = ptP();
+  var picks = COLLEGES.map(function(c, i){
+    var pos = P.cols.indexOf(c.id), seen = c.items.filter(function(it){ return toursOf(keyOf(it)).length; }).length;
+    return '<button type="button" class="pt-pick" data-h="'+c.hue+'" data-id="'+c.id+'" data-pt="pick" aria-pressed="'+(pos > -1)+'" style="--d:'+Math.min(i * 22, 400)+'ms"><i></i><b>'+esc(c.name)+'</b><small>'+c.items.length+' items · '+seen+' déjà vus</small><span class="ck">'+(pos > -1 ? pos + 1 : '')+'</span></button>';
+  }).join('');
+  return '<section class="pt-step"><ul class="pt-leg">'+
+      '<li><b>À fond</b><span>un vrai tour (et une relecture) : il compte dans ta progression.</span></li>'+
+      '<li><b>Survol</b><span>une passe rapide : ne crée pas de tour. Tu le valides d’un clic.</span></li>'+
+      '<li><b>Sauté</b><span>tu ne le fais pas.</span></li>'+
+      '<li><b>Valider</b><span>coche un item fait (à fond : un tour est ajouté). Ton planning n’est pas touché.</span></li>'+
+      '<li><b>Planifier</b><span>pose des cartes dans ton planning, sur les jours que tu choisis pour chaque collège. « Annuler la planification » les retire.</span></li>'+
+      '<li><b>Superposer</b><span>coche la case au-dessus de la frise : chaque collège devient une barre dont tu tires les bords ; deux collèges peuvent partager des jours.</span></li></ul></section>'+
+    '<section class="pt-step" id="pt-s1"><h3><span>1</span>Quand sont tes partiels ?</h3>'+
+      '<div class="pt-row2"><input type="date" class="pt-date" id="pt-date" value="'+esc(P.date)+'" min="'+addDays(today(), 1)+'" aria-label="Date des partiels"><button type="button" class="pt-btn" data-pt="d30">Dans 30 jours</button><span class="pt-dn" id="pt-dnote">'+ptDateNote()+'</span></div>'+
+      '<p class="pt-help">Tous les partiels sont traités comme tombant le même jour.</p>'+
+      '<div class="pt-row2">'+ptStepHTML('fin', P.fin, 'Révision finale (jours sans nouveau cours)')+ptStepHTML('cap', P.cap, 'Capacité par jour (items équivalents)')+'</div>'+
+      '<p class="pt-help">La capacité sert à dire si ton plan est tenable : un nouveau cours compte 1,5, une relecture 0,5, un survol 0,4. Tu peux la changer à tout moment.</p></section>'+
+    '<section class="pt-step" id="pt-s2"><h3><span>2</span>Quels collèges au programme ?</h3>'+
+      '<div class="pt-row2"><button type="button" class="pt-btn" data-pt="pickall" data-b="started">Ceux que j’ai commencés</button><button type="button" class="pt-btn" data-pt="pickall" data-b="all">Tous</button><button type="button" class="pt-btn" data-pt="pickall" data-b="none">Aucun</button><span class="pt-dn" id="pt-pnote">'+ptPickNote()+'</span></div>'+
+      '<div class="pt-picks" id="pt-picks">'+picks+'</div>'+
+      '<p class="pt-help">Le numéro sur la coche est l’ordre de passage : tu pourras le changer avec les flèches sur la vue d’ensemble.</p></section>'+
+    '<button type="button" class="pt-primary" data-pt="done">Voir la vue d’ensemble</button>';
+}
+function ptRender(){
+  var p = $('pt-page'), top = $('pt-top'), m = $('pt-main'); if(!p || !top || !m) return;
+  ptDragClean(); ptDM = ptDoneMap(); ptHC = {};
+  var P = ptP(), c = ptView === 'col' ? ptCol(ptColId) : null;
+  if(ptView === 'col' && !c) ptView = 'home';
+  if(ptView === 'home' && !ptCfgOk()) ptView = 'setup';
+  var title = 'Partiels', sub = '', back = false, gear = false, html = '';
+  if(ptView === 'setup'){ title = 'Préparer mes partiels'; back = ptCfgOk(); html = ptSetupHTML(); }
+  else if(ptView === 'col'){ title = c.name; sub = 'Tri des items'; back = true; html = ptColHTML(c); }
+  else {
+    var R = ptPlan(), parts = ptHomeParts(R); gear = true; html = ptHomeHTML(R, parts); ptHC = parts;
+    sub = R.dl > 0 ? 'J-'+R.dl+' · '+ptFmtLong.format(parse(P.date)) : R.dl === 0 ? 'C’est aujourd’hui' : 'La date est passée';
+  }
+  top.innerHTML = '<div class="pt-tl">'+(back ? '<button type="button" class="pt-ib" data-pt="back" aria-label="Retour">'+ICON_L+'</button>' : '')+
+    '<div><h2 class="pt-title" id="pt-title">'+esc(title)+'</h2>'+(sub ? '<p class="pt-sub">'+esc(sub)+'</p>' : '')+'</div></div>'+
+    '<div class="pt-tr">'+(gear ? '<button type="button" class="pt-ib" data-pt="setup" aria-label="Réglages des partiels" title="Réglages">'+PT_GEAR+'</button>' : '')+
+    '<button type="button" class="pt-ib" data-pt="close" aria-label="Fermer">'+ICON_X+'</button></div>';
+  m.innerHTML = html;
+  if(ptView === 'col') ptColStatFill(c);
+  p.classList.toggle('pt-noanim', reducedFx());
+  p.classList.add('pt-fresh'); clearTimeout(ptFreshT); ptFreshT = setTimeout(function(){ p.classList.remove('pt-fresh'); }, 1500);
+  p.scrollTop = 0;
+}
+
+/* ---------- Animations : iris d'ouverture / fermeture, changement de vue, FLIP ---------- */
+function ptIris(p, on){
+  if(reducedFx() || !p.animate) return null;
+  return on ? p.animate([{ opacity:0, transform:'scale(.985)' }, { opacity:1, transform:'none' }], { duration:300, easing:EZ_SPRING })
+            : p.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:'scale(.99)' }], { duration:200, easing:'ease-in', fill:'forwards' });
+}
+function ptShow(on, from){
+  var p = $('pt-page'), btn = document.querySelector('[data-pt-open]');
+  if(!p || on === ptIsOpen) return;
+  if(on && !ptBeta()) return;   /* index155 : bêta, modérateur seulement */
+  ptIsOpen = on; if(!on) ptDragClean();
+  if(btn) btn.setAttribute('aria-expanded', String(on));
+  ptDashExp();
+  if(ptAnim){ try{ ptAnim.cancel(); }catch(er){} ptAnim = null; }
+  if(on){
+    ptFrom = from || document.activeElement; ptFlt = 'all'; ptMore = 0;
+    var P0 = ptP(); if(P0.date && !P0.since){ P0.since = today(); ptSave(); }
+    ptView = ptCfgOk() ? 'home' : 'setup'; ptColId = '';
+    ptRender();
+    p.hidden = false; p.classList.add('on'); p.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('td-open-lock', 'pt-on'); document.body.classList.add('td-open-lock');
+    ptAnim = ptIris(p, true);
+    setTimeout(function(){ if(ptIsOpen) p.focus({ preventScroll:true }); }, 80);
+  } else {
+    p.setAttribute('aria-hidden', 'true');
+    var done = function(){
+      if(ptIsOpen) return;
+      if(ptAnim){ try{ ptAnim.cancel(); }catch(er){} ptAnim = null; }
+      p.classList.remove('on'); p.hidden = true;
+      document.documentElement.classList.remove('td-open-lock', 'pt-on'); document.body.classList.remove('td-open-lock');
+      var back = (ptFrom && ptFrom.isConnected && ptFrom.focus) ? ptFrom : document.querySelector('[data-pt-open]');
+      if(back) try{ back.focus({ preventScroll:true }); }catch(er){}
+    };
+    ptAnim = ptIris(p, false);
+    if(ptAnim){ ptAnim.onfinish = done; } else done();
+  }
+}
+/* changement de vue : l'ancienne glisse vers le côté, la nouvelle arrive de l'autre (dir = 1 en avançant, -1 en revenant) */
+function ptGo(view, id, dir){
+  var m = $('pt-main'); if(!m) return;
+  var apply = function(){ ptView = view; ptColId = id || ''; if(view === 'col') ptFlt = 'all'; ptRender(); };
+  if(reducedFx() || !m.animate || !ptIsOpen){ apply(); return; }
+  clearTimeout(ptNavT);
+  var out = m.animate([{ opacity:1, transform:'none' }, { opacity:0, transform:'translateX('+(-28 * dir)+'px)' }], { duration:150, easing:'ease-in', fill:'forwards' });
+  out.onfinish = function(){
+    apply(); out.cancel();
+    m.animate([{ opacity:0, transform:'translateX('+(36 * dir)+'px)' }, { opacity:1, transform:'none' }], { duration:360, easing:EZ_SPRING });
+  };
+}
+function ptRects(els){
+  var map = {};
+  els.forEach(function(e){ if(e) Array.prototype.forEach.call(e.children, function(c){ var id = c.dataset.id || c.dataset.k; if(id) map[e.id + ':' + id] = c.getBoundingClientRect(); }); });
+  return map;
+}
+function ptFlip(els, first){
+  if(reducedFx()) return;
+  els.forEach(function(e){ if(e) Array.prototype.forEach.call(e.children, function(c){
+    var f = first[e.id + ':' + (c.dataset.id || c.dataset.k)]; if(!f || !c.animate) return;
+    var l = c.getBoundingClientRect(), dx = f.left - l.left, dy = f.top - l.top;
+    if(Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    c.animate([{ transform:'translate('+dx+'px,'+dy+'px)' }, { transform:'none' }], { duration:420, easing:EZ_SPRING });
+  }); });
+}
+
+/* ---------- Actions ---------- */
+function ptBack(){
+  if(ptView === 'home' || (ptView === 'setup' && !ptCfgOk())){ ptShow(false); return; }
+  ptGo('home', '', -1);
+}
+/* place le collège id à la position j (0 = premier) ; renvoie false si rien à faire. Flèches des cartes, clavier, glisser-déposer et « Annuler » passent ici. */
+function ptMoveTo(id, j){
+  var P = ptP(), i = P.cols.indexOf(id);
+  if(i < 0 || j < 0 || j >= P.cols.length || i === j) return false;
+  var live = ptIsOpen && ptView === 'home', els = live ? [$('pt-grid'), $('pt-strip')] : [], first = live ? ptRects(els) : null;
+  P.cols.splice(j, 0, P.cols.splice(i, 1)[0]);
+  ptSave();
+  if(live){ ptHomeFill(); ptFlip(els, first); }
+  return true;
+}
+function ptReorder(id, d){ var i = ptP().cols.indexOf(id); if(i >= 0) ptMoveTo(id, i + d); }
+
+/* ---------- Glisser-déposer des blocs de la bande (index151) ---------- */
+function ptStripCols(){ var s = $('pt-strip'); return s ? Array.prototype.filter.call(s.children, function(c){ return c.dataset.pt === 'col'; }) : []; }
+function ptDragDown(e){
+  ptNoClick = 0;
+  if(ptDrag || ptOv || !ptIsOpen || ptView !== 'home' || ptP().ov || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  var b = e.target.closest && e.target.closest('#pt-strip .pt-blk[data-pt="col"]'); if(!b) return;
+  ptDrag = { id:b.dataset.id, pid:e.pointerId, x0:e.clientX, y0:e.clientY, touch:e.pointerType !== 'mouse', on:false, settling:false };
+}
+function ptDragStart(){
+  var d = ptDrag, s = $('pt-strip'), bs = ptStripCols();
+  d.ids = bs.map(function(b){ return b.dataset.id; }); d.i0 = d.ids.indexOf(d.id);
+  if(d.i0 < 0 || bs.length < 2 || !s){ ptDrag = null; return false; }
+  var sr = s.getBoundingClientRect(), rs = bs.map(function(b){ return b.getBoundingClientRect(); });
+  d.s = s; d.bs = bs; d.el = bs[d.i0];
+  d.L = rs.map(function(r){ return r.left - sr.left; }); d.W = rs.map(function(r){ return r.width; });
+  d.gap = Math.max(0, d.L[1] - d.L[0] - d.W[0]);
+  d.g = d.x0 - sr.left - d.L[d.i0];                       /* à quel endroit du bloc le pointeur le tient */
+  d.cur = d.i0; d.shown = -1; d.slot = {}; d.on = true;
+  var ez = reducedFx() ? 'none' : 'transform .26s cubic-bezier(.2,.85,.25,1)';
+  bs.forEach(function(b, i){ b.style.transition = i === d.i0 ? 'none' : ez; });
+  s.classList.add('pt-dragging'); d.el.classList.add('pt-drag');
+  var p = $('pt-page'); if(p) p.classList.remove('pt-fresh');
+  try{ s.setPointerCapture(d.pid); }catch(er){}
+  return true;
+}
+function ptDragTrack(e){
+  var d = ptDrag, sr = d.s.getBoundingClientRect(), n = d.bs.length, w = d.W[d.i0];
+  var lo = d.L[0], hi = d.L[n - 1] + d.W[n - 1] - w;
+  var Ld = Math.max(lo, Math.min(hi, e.clientX - sr.left - d.g)), c = Ld + w / 2, idx = 0, j;
+  for(j = 0; j < n; j++){ if(j !== d.i0 && d.L[j] + d.W[j] / 2 < c) idx++; }
+  d.el.style.transform = 'translate('+(Ld - d.L[d.i0])+'px,-3px) scale(1.04)';
+  if(idx === d.shown) return;
+  d.shown = idx; d.cur = idx;
+  var order = []; for(j = 0; j < n; j++) if(j !== d.i0) order.push(j);
+  order.splice(idx, 0, d.i0);
+  var pos = d.L[0]; d.slot = {};
+  order.forEach(function(k){ d.slot[k] = pos; pos += d.W[k] + d.gap; });
+  d.bs.forEach(function(b, k){ if(k === d.i0) return; var dx = d.slot[k] - d.L[k]; b.style.transform = Math.abs(dx) < .5 ? '' : 'translateX('+dx+'px)'; });
+}
+function ptDragMove(e){
+  var d = ptDrag; if(!d || e.pointerId !== d.pid || d.settling) return;
+  var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if(!d.on){
+    if(Math.abs(dx) < (d.touch ? 8 : 5)) return;
+    if(d.touch && Math.abs(dy) > Math.abs(dx)){ ptDrag = null; return; }     /* geste vertical : c'est un défilement */
+    if(!ptDragStart()) return;
+  }
+  e.preventDefault(); ptDragTrack(e);
+}
+/* retire tout ce que le glissement a posé sur la page (classes, transforms), sans rien écrire */
+function ptDragClean(){
+  if(ptOv){ var oe = ptOv.el; ptOv = null; if(oe){ oe.classList.remove('pt-ovd'); oe.removeAttribute('data-tip'); } var so = $('pt-strip'); if(so) so.classList.remove('pt-dragging'); }
+  var d = ptDrag; clearTimeout(ptDragT); ptDragT = 0; if(!d) return;
+  if(d.s){ d.s.classList.remove('pt-dragging'); try{ d.s.releasePointerCapture(d.pid); }catch(er){} }
+  (d.bs || []).forEach(function(b){ b.style.transition = ''; b.style.transform = ''; b.classList.remove('pt-drag'); });
+  ptDrag = null;
+}
+function ptDragEnd(commit){
+  var d = ptDrag; if(!d || d.settling) return;
+  if(!d.on){ ptDrag = null; return; }
+  d.settling = true; ptNoClick = Date.now() + 450;
+  try{ d.s.releasePointerCapture(d.pid); }catch(er){}
+  var P = ptP(), still = P.cols.join('|') === d.ids.join('|'), move = commit && still && d.cur !== d.i0, fast = reducedFx();
+  var ez = fast ? 'none' : 'transform .22s cubic-bezier(.2,.85,.25,1)';
+  d.bs.forEach(function(b, k){
+    b.style.transition = ez;
+    if(move) b.style.transform = k === d.i0 ? 'translateX('+(d.slot[k] - d.L[k])+'px)' : (Math.abs(d.slot[k] - d.L[k]) < .5 ? '' : 'translateX('+(d.slot[k] - d.L[k])+'px)');
+    else b.style.transform = '';
+  });
+  var id = d.id, from = d.i0, to = d.cur;
+  var finish = function(){
+    if(ptDrag !== d) return;
+    if(!move){ ptDragClean(); if(ptIsOpen && ptView === 'home') ptHomeFill(); return; }
+    var els = [$('pt-grid'), $('pt-strip')], first = ptRects(els);       /* positions vues : bloc posé dans sa case */
+    ptDragClean();
+    var P2 = ptP(), i = P2.cols.indexOf(id);
+    if(i < 0 || to >= P2.cols.length){ if(ptIsOpen && ptView === 'home') ptHomeFill(); return; }
+    P2.cols.splice(to, 0, P2.cols.splice(i, 1)[0]);
+    ptSave(); ptHomeFill(); ptFlip(els, first);
+    var c = ptCol(id);
+    toast((c ? ptShort(c) : 'Le collège')+' passe en '+ptRank(to), function(){ ptMoveTo(id, from); });
+  };
+  if(fast) finish(); else ptDragT = setTimeout(finish, 230);
+}
+
+function ptRowSync(row){
+  var k = row.dataset.k, lv = ptLevel(k), it = ITEM_BY_KEY[k]; if(!it) return;
+  row.dataset.lv = lv;
+  var seg = row.querySelector('.pt-seg'); if(seg) seg.style.setProperty('--i', lv === 'f' ? 0 : lv === 's' ? 1 : 2);
+  Array.prototype.forEach.call(row.querySelectorAll('.pt-seg button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === lv)); });
+  var ok = row.querySelector('.pt-ok'); if(ok) ptOkSync(ok, ptDoneOn(k, today()));
+  var sm = row.querySelector('.pt-t small'); if(sm) sm.innerHTML = ptMetaHTML(k, it);
+}
+function ptColDaysHTML(c){
+  var R = ptPlan(), x = null; R.cols.forEach(function(y){ if(y.id === c.id) x = y; });
+  return x ? ptDaysHTML(x, ptPlannedMap()) : '';
+}
+/* réécrit le bloc « jours » de la vue collège en gardant le focus sur le même bouton */
+function ptColDaysFill(c){
+  var e = $('pt-cold'); if(!e) return;
+  var h = ptColDaysHTML(c || ptCol(ptColId)); if(ptCdH === h) return; ptCdH = h;
+  var f = document.activeElement, key = f && e.contains(f) ? f.getAttribute('data-pt') + '|' + (f.getAttribute('data-d') || '') : '';
+  e.innerHTML = h;
+  if(key){ Array.prototype.forEach.call(e.querySelectorAll('[data-pt]'), function(b){ if(b.getAttribute('data-pt') + '|' + (b.getAttribute('data-d') || '') === key && !b.disabled) b.focus({ preventScroll:true }); }); }
+}
+function ptColSync(c){
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), ptRowSync);
+  ptColStatFill(c); ptColDaysFill(c);
+}
+function ptSetLevel(k, v){
+  var P = ptP(); if(!ITEM_BY_KEY[k] || ['f', 's', 'x'].indexOf(v) < 0) return;
+  if(v === ptAuto(k)) delete P.lv[k]; else P.lv[k] = v;
+  ptSave();
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), function(r){ if(r.dataset.k === k){ ptRowSync(r); fxAdd(r, 'pt-flash'); } });
+  ptColStatFill();
+}
+function ptBatch(b){
+  var c = ptCol(ptColId); if(!c) return;
+  var P = ptP(), before = JSON.stringify(P.lv), n = 0;
+  c.items.forEach(function(it){
+    var k = keyOf(it), cur = ptLevel(k), nv = null;
+    if(b === 'auto'){ if(P.lv[k]){ delete P.lv[k]; n++; } return; }
+    if(b === 'f') nv = 'f'; else if(b === 's') nv = 's'; else if(b === 'rel' && it.star !== 'ref') nv = 'x';
+    if(nv === null) return;
+    if(nv === ptAuto(k)) delete P.lv[k]; else P.lv[k] = nv;
+    if(nv !== cur) n++;
+  });
+  ptSave(); ptColSync(c);
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-list .pt-row'), function(r){ fxAdd(r, 'pt-flash'); });
+  toast(n ? n+' item'+(n > 1 ? 's' : '')+' modifié'+(n > 1 ? 's' : '') : 'Rien à changer', function(){
+    var Q = ptP(); Q.lv = JSON.parse(before);
+    ptSave(); if(ptIsOpen && ptView === 'col' && ptColId === c.id) ptColSync(c);
+  });
+}
+/* ---------- Jours par collège et planification (index152) ---------- */
+function ptDaysRefresh(){
+  if(!ptIsOpen) return;
+  if(ptView === 'home'){
+    var f = document.activeElement, key = f && f.closest && f.closest('#pt-grid') && f.getAttribute('data-pt') ? f.getAttribute('data-pt') + '|' + f.getAttribute('data-id') + '|' + (f.getAttribute('data-d') || '') : '';
+    ptHomeFill(null, true);
+    if(key) Array.prototype.forEach.call(document.querySelectorAll('#pt-grid [data-pt]'), function(b){
+      if(b.getAttribute('data-pt') + '|' + b.getAttribute('data-id') + '|' + (b.getAttribute('data-d') || '') === key && !b.disabled) b.focus({ preventScroll:true });
+    });
+  } else if(ptView === 'col'){ ptColDaysFill(); }
+}
+function ptDX(id){ var R = ptPlan(), x = null; R.cols.forEach(function(y){ if(y.id === id) x = y; }); return x; }
+function ptDaysSet(id, v){
+  var P = ptP();
+  if(P.ov){
+    var R = ptPlan(), x = null, N = R.days.length; R.cols.forEach(function(y){ if(y.id === id) x = y; });
+    if(v === null) delete P.rg[id];
+    else if(x && N){ var i0 = Math.min(x.i0, N - 1), n = Math.max(1, Math.min(N - i0, v)); P.rg[id] = { s:R.days[i0].d, e:R.days[i0 + n - 1].d }; }
+  } else if(v === null) delete P.dd[id]; else P.dd[id] = Math.max(1, Math.min(120, v));
+  ptSave(); ptDaysRefresh();
+  Array.prototype.forEach.call(document.querySelectorAll('.pt-dd[data-id="'+id+'"] output'), function(o){ fxAdd(o, 'pt-bump'); });
+}
+function ptDStep(id, d){ var x = ptDX(id); if(x) ptDaysSet(id, (ptP().ov ? x.n : (x.dd || x.n || 1)) + d); }
+function ptDAdvice(id){ var x = ptDX(id); if(x && x.adv) ptDaysSet(id, x.adv); }
+function ptDAuto(id){ ptDaysSet(id, null); }
+/* pose les items à faire (à fond d'abord, survols ensuite) du collège sur SES jours, répartis au prorata du travail. Les cartes non validées des mêmes items
+   (aujourd'hui et après) sont déplacées ; jm.pt.pl[id] garde de quoi tout défaire : a = cartes posées { clé : jour }, r = cartes retirées qui n'étaient pas les
+   nôtres. Jour plein (40) : le jour suivant du collège ; sans place nulle part : la carte d'avant reste où elle était. */
+function ptPlaceCol(x, days, t0, stat, P){
+  var ds = days.slice(x.i0, x.i0 + x.n);
+  if(!ds.length){ stat.nodays.push(ptShort(x.c)); return; }
+  var items = x.c.items.filter(function(it){ return ptUnit(keyOf(it)) > 0; });
+  items.sort(function(a, b){ return (ptLevel(keyOf(a)) === 'f' ? 0 : 1) - (ptLevel(keyOf(b)) === 'f' ? 0 : 1); });
+  var keys = {}; items.forEach(function(it){ keys[keyOf(it)] = 1; });
+  var rec = P.pl[x.id] = P.pl[x.id] || { a:{}, r:[] }, gone = {}, ours = {}, pushed = [];
+  Object.keys(state.plan).forEach(function(day){
+    if(day < t0) return;
+    var arr = state.plan[day], keep = [];
+    arr.forEach(function(s, i){
+      if(s.k && keys[s.k] && !s.x && !s.c && !s.s){ (gone[s.k] = gone[s.k] || []).push({ d:day, s:s, i:i }); } else keep.push(s);
+    });
+    if(keep.length !== arr.length){ if(keep.length) state.plan[day] = keep; else delete state.plan[day]; }
+  });
+  Object.keys(gone).forEach(function(k){
+    gone[k].forEach(function(g){
+      if(rec.a[k] === g.d){ ours[k] = g.d; return; }
+      if(rec.r.some(function(q){ return q[0] === g.d && q[1].k === k; })) return;
+      var q = [g.d, g.s, g.i]; rec.r.push(q); pushed.push(q);
+    });
+    delete rec.a[k];
+  });
+  var Wb = ds.reduce(function(a, d){ return a + d.w; }, 0), Ut = items.reduce(function(a, it){ return a + ptUnit(keyOf(it)); }, 0), cum = 0, placed = {};
+  items.forEach(function(it){
+    var k = keyOf(it), u = ptUnit(k), pos = Ut > 0 ? (cum + u / 2) / Ut * Wb : 0, acc = 0, j = 0;
+    cum += u;
+    for(; j < ds.length - 1; j++){ acc += ds[j].w; if(acc >= pos - 1e-9) break; }
+    if(ptDoneOn(k, t0)){ while(j < ds.length - 1 && ds[j].d <= t0) j++; }      /* déjà validé aujourd'hui : la relecture vient après */
+    for(var g = j; g < ds.length; g++){
+      var arr = state.plan[ds[g].d] = state.plan[ds[g].d] || [];
+      if(arr.length < 40){
+        arr.push({ k:k }); placed[k] = 1; rec.a[k] = ds[g].d; stat.n++;
+        if(!stat.first || ds[g].d < stat.first) stat.first = ds[g].d;
+        if(!stat.last || ds[g].d > stat.last) stat.last = ds[g].d;
+        return;
+      }
+      if(!arr.length) delete state.plan[ds[g].d];
+    }
+    stat.skip++;
+  });
+  /* pas de place : on remet la carte d'avant où elle était, comme si rien n'avait bougé */
+  Object.keys(gone).sort(function(a, b){ return gone[a][0].i - gone[b][0].i; }).forEach(function(k){
+    if(placed[k]) return;
+    gone[k].forEach(function(g){
+      var arr = state.plan[g.d] = state.plan[g.d] || []; arr.splice(Math.min(g.i, arr.length), 0, g.s);
+      rec.r = rec.r.filter(function(q){ return pushed.indexOf(q) < 0 || q[1].k !== k; });
+    });
+    if(ours[k]) rec.a[k] = ours[k];
+  });
+}
+function ptPlace(ids){
+  var R = ptPlan(), t0 = today(), xs = R.cols.filter(function(x){ return ids.indexOf(x.id) >= 0 && x.st.U > 0; });
+  if(!R.ok || !xs.length){ toast('Rien à planifier pour le moment.'); return; }
+  var stat = { n:0, skip:0, first:'', last:'', nodays:[] };
+  ptApply(function(P){
+    xs.forEach(function(x){ ptPlaceCol(x, R.days, t0, stat, P); });
+    if(!stat.n) return false;
+  }, function(){
+    if(!stat.n) return stat.nodays.length ? 'Aucun jour pour '+stat.nodays.join(', ')+' : ajoute des jours.' : 'Planning plein : rien n’a pu être posé.';
+    var who = xs.length === 1 ? ptShort(xs[0].c) : xs.length+' collèges';
+    return stat.n+' carte'+(stat.n > 1 ? 's' : '')+' dans ton planning · '+ptD(stat.first)+(stat.last !== stat.first ? ' → '+ptD(stat.last) : '')+' · '+who+
+      (stat.skip ? ' · '+stat.skip+' sans place (ajoute des jours)' : '');
+  }, 'pl');
+}
+/* « Annuler la planification » : retire les cartes posées par Planifier (celles encore à faire, aujourd'hui et après) et remet celles qu'il avait déplacées */
+function ptUnplace(ids){
+  var todo = ids.filter(ptHasPl), t0 = today(), st = { rm:0, back:0 };
+  if(!todo.length){ toast('Rien à annuler : rien n’est planifié depuis Partiels.'); return; }
+  ptApply(function(P){
+    todo.forEach(function(id){
+      var rec = P.pl[id]; if(!rec) return;
+      Object.keys(rec.a).forEach(function(k){
+        var day = rec.a[k], arr = state.plan[day]; if(!arr || day < t0) return;
+        for(var i = 0; i < arr.length; i++){ var s = arr[i]; if(s.k === k && !s.x && !s.c && !s.s){ arr.splice(i, 1); st.rm++; break; } }
+        if(!arr.length) delete state.plan[day];
+      });
+      rec.r.slice().sort(function(p, q){ return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : (p[2] || 0) - (q[2] || 0); }).forEach(function(q){
+        if(q[0] < t0) return;
+        var arr = state.plan[q[0]] = state.plan[q[0]] || [];
+        if(arr.length < 40 && !arr.some(function(s){ return s.k === q[1].k; })){ arr.splice(Math.min(q[2] || 0, arr.length), 0, JSON.parse(JSON.stringify(q[1]))); st.back++; }
+        if(!arr.length) delete state.plan[q[0]];
+      });
+      delete P.pl[id];
+    });
+  }, function(){
+    return 'Planification annulée · '+st.rm+' carte'+(st.rm > 1 ? 's' : '')+' retirée'+(st.rm > 1 ? 's' : '')+(st.back ? ', '+st.back+' remise'+(st.back > 1 ? 's' : '')+' à sa place' : '');
+  }, 'pl');
+}
+/* ---------- Collèges superposés : case, barres à bords étirables (index152) ---------- */
+function ptToggleOv(on){
+  var R = ptPlan();
+  ptApply(function(P){
+    P.ov = on ? 1 : 0;
+    if(on) R.cols.forEach(function(x){ if(x.n > 0 && !P.rg[x.id]) P.rg[x.id] = { s:x.start, e:x.end }; });
+  }, on ? 'Collèges superposés : tire sur les bords d’une barre.' : 'Retour à la frise en séquence.', 'g');
+}
+function ptRangeCommit(id, i0, n){
+  var R = ptPlan(), c = ptCol(id); if(!R.days.length) return;
+  i0 = Math.max(0, Math.min(R.days.length - 1, i0)); n = Math.max(1, Math.min(R.days.length - i0, n));
+  ptApply(function(P){ P.rg[id] = { s:R.days[i0].d, e:R.days[i0 + n - 1].d }; },
+    (c ? ptShort(c) : 'Collège')+' : '+ptD(R.days[i0].d)+(n > 1 ? ' → '+ptD(R.days[i0 + n - 1].d) : '')+' · '+n+' jour'+(n > 1 ? 's' : ''), 'g');
+}
+function ptOvDown(e){
+  if(ptOv || ptDrag || !ptIsOpen || ptView !== 'home' || !ptP().ov || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  var b = e.target.closest && e.target.closest('#pt-strip .pt-b2'); if(!b) return;
+  ptNoClick = 0;
+  var h = e.target.closest('.pt-hl,.pt-hr'), lanes = b.parentNode.parentNode, rect = lanes.getBoundingClientRect(), N = Number(lanes.dataset.nd) || 1;
+  ptOv = { id:b.dataset.id, el:b, pid:e.pointerId, mode:h ? h.dataset.e : 'm', x0:e.clientX, y0:e.clientY, i0:Number(b.dataset.i0), n:Number(b.dataset.n), N:N, dw:rect.width / N,
+           touch:e.pointerType !== 'mouse', on:false, days:ptPlan().days.map(function(d){ return d.d; }) };
+}
+function ptOvMove(e){
+  var o = ptOv; if(!o || e.pointerId !== o.pid) return;
+  var dx = e.clientX - o.x0, dy = e.clientY - o.y0;
+  if(!o.on){
+    var edge = o.mode !== 'm';
+    if(Math.abs(dx) < (o.touch && !edge ? 8 : 3)) return;
+    if(o.touch && !edge && Math.abs(dy) > Math.abs(dx)){ ptOv = null; return; }      /* geste vertical : c'est un défilement */
+    o.on = true; o.el.classList.add('pt-ovd'); var s = $('pt-strip'); if(s) s.classList.add('pt-dragging');
+    var p = $('pt-page'); if(p) p.classList.remove('pt-fresh');
+    try{ o.el.setPointerCapture(o.pid); }catch(er){}
+  }
+  e.preventDefault();
+  var d = Math.round(dx / o.dw), i0 = o.i0, n = o.n;
+  if(o.mode === 'l'){ i0 = Math.max(0, Math.min(o.i0 + o.n - 1, o.i0 + d)); n = o.n - (i0 - o.i0); }
+  else if(o.mode === 'r'){ n = Math.max(1, Math.min(o.N - o.i0, o.n + d)); }
+  else { i0 = Math.max(0, Math.min(o.N - o.n, o.i0 + d)); }
+  o.ni0 = i0; o.nn = n;
+  o.el.style.left = (i0 / o.N * 100)+'%'; o.el.style.width = (n / o.N * 100)+'%';
+  o.el.setAttribute('data-tip', ptD(o.days[i0])+(n > 1 ? ' → '+ptD(o.days[i0 + n - 1]) : '')+' · '+n+' j');
+}
+function ptOvEnd(commit){
+  var o = ptOv; if(!o) return; ptOv = null;
+  var s = $('pt-strip'); if(s) s.classList.remove('pt-dragging');
+  try{ o.el.releasePointerCapture(o.pid); }catch(er){}
+  o.el.classList.remove('pt-ovd'); o.el.removeAttribute('data-tip');
+  if(!o.on) return;
+  ptNoClick = Date.now() + 450;
+  if(!commit || o.ni0 === undefined || (o.ni0 === o.i0 && o.nn === o.n)){ ptHC['pt-strip'] = ''; if(ptIsOpen && ptView === 'home') ptHomeFill(); return; }
+  ptRangeCommit(o.id, o.ni0, o.nn);
+}
+/* clavier sur une barre : Maj + flèche = décaler, Alt + flèche = bord droit, Alt + Maj + flèche = bord gauche */
+function ptOvKey(e, b){
+  var x = ptDX(b.dataset.id); if(!x || !x.n) return;
+  var N = ptPlan().days.length, dir = e.key === 'ArrowLeft' ? -1 : 1, i0 = x.i0, n = x.n;
+  if(e.altKey && e.shiftKey){ var ni = Math.max(0, Math.min(i0 + n - 1, i0 + dir)); n -= ni - i0; i0 = ni; }
+  else if(e.altKey) n = Math.max(1, Math.min(N - i0, n + dir));
+  else i0 = Math.max(0, Math.min(N - n, i0 + dir));
+  if(i0 === x.i0 && n === x.n) return;
+  var id = b.dataset.id;
+  ptRangeCommit(id, i0, n);
+  var nb = document.querySelector('#pt-strip .pt-b2n[data-id="'+id+'"]'); if(nb) nb.focus({ preventScroll:true });
+}
+function ptFilter(v){
+  if(v === ptFlt) return; ptFlt = v;
+  var f = $('pt-flt'); if(f){ f.style.setProperty('--i', ['all', 'f', 's', 'x'].indexOf(v)); Array.prototype.forEach.call(f.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed', String(b.dataset.v === v)); }); }
+  var l = $('pt-list'); if(!l) return;
+  var apply = function(){ l.dataset.flt = v; Array.prototype.forEach.call(l.children, function(r){ r.classList.toggle('pt-off', v !== 'all' && r.dataset.lv !== v); }); };
+  if(reducedFx()){ apply(); return; }
+  l.classList.add('swap'); setTimeout(function(){ apply(); l.classList.remove('swap'); }, 170);
+}
+function ptPickRefresh(){
+  var P = ptP();
+  Array.prototype.forEach.call(document.querySelectorAll('#pt-picks .pt-pick'), function(b){
+    var pos = P.cols.indexOf(b.dataset.id);
+    b.setAttribute('aria-pressed', String(pos > -1));
+    var ck = b.querySelector('.ck'); if(ck && pos > -1) ck.textContent = pos + 1;
+  });
+  var n = $('pt-pnote'); if(n) n.textContent = ptPickNote();
+}
+function ptPick(id){
+  var P = ptP(), i = P.cols.indexOf(id); if(!ptCol(id)) return;
+  if(i > -1) P.cols.splice(i, 1); else P.cols.push(id);
+  ptSave(); ptPickRefresh();
+}
+function ptPickBulk(b){
+  var P = ptP();
+  if(b === 'none') P.cols = [];
+  else COLLEGES.forEach(function(c){
+    if(P.cols.indexOf(c.id) > -1) return;
+    if(b === 'all' || c.items.some(function(it){ return toursOf(keyOf(it)).length; })) P.cols.push(c.id);
+  });
+  ptSave(); ptPickRefresh();
+}
+function ptStep(w, d){
+  var P = ptP();
+  if(w === 'fin') P.fin = Math.max(0, Math.min(14, P.fin + d));
+  else if(w === 'cap') P.cap = Math.max(1, Math.min(30, P.cap + d));
+  else return;
+  ptSave();
+  var o = $('pt-o-' + w); if(o){ o.textContent = P[w]; fxAdd(o, 'pt-bump'); }
+  if(ptView === 'home') ptHomeFill(null, true);
+}
+function ptSetDate(v){
+  var P = ptP();
+  if(typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v) || v <= today()) return;
+  P.date = v; ptSave();
+  var i = $('pt-date'); if(i && i.value !== v) i.value = v;
+  var n = $('pt-dnote'); if(n){ n.innerHTML = ptDateNote(); fxAdd(n, 'pt-bump'); }
+}
+function ptDone(){
+  var P = ptP();
+  if(!P.date){ fxAdd($('pt-s1'), 'pt-shake'); toast('Choisis d’abord la date de tes partiels.'); return; }
+  if(!P.cols.length){ fxAdd($('pt-s2'), 'pt-shake'); toast('Choisis au moins un collège.'); return; }
+  if(!P.since){ P.since = today(); ptSave(); }
+  ptGo('home', '', -1);
+}
+function ptOpenItem(k){
+  if(!ITEM_BY_KEY[k]) return;
+  document.documentElement.classList.remove('td-open-lock'); document.body.classList.remove('td-open-lock');
+  ptShow(false);
+  setTimeout(function(){ stGo(k); }, 140);
+}
+function ptClick(e){
+  var t = e.target.closest && e.target.closest('[data-pt]'); if(!t) return;
+  var a = t.dataset.pt;
+  if(a === 'close') ptShow(false);
+  else if(a === 'back') ptBack();
+  else if(a === 'setup') ptGo('setup', '', 1);
+  else if(a === 'col') ptGo('col', t.dataset.id, 1);
+  else if(a === 'mv'){ if(t.getAttribute('aria-disabled') !== 'true') ptReorder(t.dataset.id, Number(t.dataset.d)); }
+  else if(a === 'lv') ptSetLevel(t.dataset.k, t.dataset.v);
+  else if(a === 'ok'){ if(t.getAttribute('aria-pressed') === 'true') ptUnvalidate(t.dataset.k); else ptValidate(t.dataset.k, t); }
+  else if(a === 'more'){ ptMore++; ptHomeFill(); }
+  else if(a === 'bat') ptBatch(t.dataset.b);
+  else if(a === 'dstep') ptDStep(t.dataset.id, Number(t.dataset.d));
+  else if(a === 'dadv') ptDAdvice(t.dataset.id);
+  else if(a === 'dauto') ptDAuto(t.dataset.id);
+  else if(a === 'plan1') ptPlace([t.dataset.id]);
+  else if(a === 'planall') ptPlace(ptP().cols.slice());
+  else if(a === 'unplan1') ptUnplace([t.dataset.id]);
+  else if(a === 'unplanall') ptUnplace(Object.keys(ptP().pl));
+  else if(a === 'ovt') ptToggleOv(!!t.checked);
+  else if(a === 'flt') ptFilter(t.dataset.v);
+  else if(a === 'pick') ptPick(t.dataset.id);
+  else if(a === 'pickall') ptPickBulk(t.dataset.b);
+  else if(a === 'step') ptStep(t.dataset.w, Number(t.dataset.d));
+  else if(a === 'd30') ptSetDate(addDays(today(), 30));
+  else if(a === 'done') ptDone();
+  else if(a === 'opn') ptOpenItem(t.dataset.k);
+}
+(function(){
+  var p = document.createElement('div');
+  p.id = 'pt-page'; p.className = 'pt-page'; p.hidden = true; p.tabIndex = -1;
+  p.setAttribute('data-h', 'hema'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'pt-title'); p.setAttribute('aria-hidden', 'true');
+  p.innerHTML = '<div class="pt-wrap"><header class="pt-top" id="pt-top"></header><div class="pt-main" id="pt-main"></div></div>';
+  document.body.appendChild(p);
+  p.addEventListener('click', function(e){ if(ptNoClick > Date.now()){ ptNoClick = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+  p.addEventListener('click', ptClick);
+  document.addEventListener('pointerdown', ptDragDown);
+  document.addEventListener('pointerdown', ptOvDown);
+  document.addEventListener('pointermove', ptOvMove, { passive:false });
+  document.addEventListener('pointerup', function(e){ if(ptOv && e.pointerId === ptOv.pid) ptOvEnd(true); });
+  document.addEventListener('pointercancel', function(e){ if(ptOv && e.pointerId === ptOv.pid) ptOvEnd(false); });
+  document.addEventListener('lostpointercapture', function(e){ if(ptOv && ptOv.on && e.pointerId === ptOv.pid && e.target === ptOv.el) ptOvEnd(false); });
+  document.addEventListener('pointermove', ptDragMove, { passive:false });
+  document.addEventListener('pointerup', function(e){ if(ptDrag && e.pointerId === ptDrag.pid) ptDragEnd(true); });
+  document.addEventListener('pointercancel', function(e){ if(ptDrag && e.pointerId === ptDrag.pid) ptDragEnd(false); });
+  /* au doigt, le navigateur capte d'abord le pointeur sur l'élément touché : sa libération (target = le bloc) n'est PAS une perte, seule celle de la bande en est une */
+  document.addEventListener('lostpointercapture', function(e){ if(ptDrag && ptDrag.on && !ptDrag.settling && e.pointerId === ptDrag.pid && e.target === ptDrag.s) ptDragEnd(false); });
+  p.addEventListener('change', function(e){ if(e.target && e.target.id === 'pt-date') ptSetDate(e.target.value); });
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-pt-open]'); if(b){ e.preventDefault(); ptShow(!ptIsOpen, b); } });
+  var f = document.createElement('div');
+  f.id = 'pt-feel'; f.className = 'cf'; f.hidden = true;
+  f.innerHTML = '<div class="cf-box tc-box" role="dialog" aria-modal="true" aria-labelledby="pt-feel-t"><div class="cf-ic tc-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></div>'+
+    '<h2 id="pt-feel-t">Comment s’est passé ce tour ?</h2><p class="tc-n" id="pt-feel-n"></p>'+
+    '<div class="tc-seg" role="group" aria-label="Ressenti"><button type="button" data-ptf="ok" class="tc-ok-b"><i></i>Bien compris</button><button type="button" data-ptf="mid" class="tc-mid-b"><i></i>À consolider</button><button type="button" data-ptf="low" class="tc-low-b"><i></i>Difficile</button></div>'+
+    '<div class="cf-act"><button type="button" class="cf-no" data-ptf="no">Annuler</button></div></div>';
+  document.body.appendChild(f);
+  f.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-ptf]');
+    if(b){ ptFeelClose(b.dataset.ptf === 'no' ? '' : b.dataset.ptf); return; }
+    if(e.target === f) ptFeelClose('');
+  });
+  document.addEventListener('keydown', function(e){
+    if(ptFeelK){
+      if(e.key === 'Escape'){ e.preventDefault(); ptFeelClose(''); }
+      else if(e.key === 'Tab'){
+        var bs = Array.prototype.slice.call(f.querySelectorAll('button')), first = bs[0], last = bs[bs.length - 1];
+        if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+        else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if(e.key === 'Escape' && ptDrag && ptDrag.on && !ptDrag.settling){ e.preventDefault(); ptDragEnd(false); return; }
+    if(e.key === 'Escape' && ptOv && ptOv.on){ e.preventDefault(); ptOvEnd(false); return; }
+    if(ptIsOpen && ptView === 'home' && (e.shiftKey || e.altKey) && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+      var kb2 = document.activeElement;
+      if(kb2 && kb2.matches && kb2.matches('#pt-strip .pt-b2n')){ e.preventDefault(); ptOvKey(e, kb2); return; }
+    }
+    if(ptIsOpen && ptView === 'home' && e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')){
+      var kb = document.activeElement;
+      if(kb && kb.matches && kb.matches('#pt-strip .pt-blk[data-pt="col"]')){
+        e.preventDefault(); var kid = kb.dataset.id; ptReorder(kid, e.key === 'ArrowLeft' ? -1 : 1);
+        Array.prototype.forEach.call($('pt-strip').children, function(b){ if(b.dataset.id === kid) b.focus({ preventScroll:true }); });
+        return;
+      }
+    }
+    if(e.key === 'Escape' && ptIsOpen && !cxCb && !e.defaultPrevented){ e.preventDefault(); ptBack(); }
+  });
+})();
 
 /* ---------- Démarrage ---------- */
 /* index148 : changement de jour page ouverte (onglet ou appli d'écran d'accueil laissés ouverts la nuit). Avant, la date de
