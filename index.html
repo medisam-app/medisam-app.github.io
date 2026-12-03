@@ -140,6 +140,25 @@
   Pour aller à une section : chercher son repère, par exemple « §J17 ».
 
   JOURNAL DES VERSIONS (le plus récent en haut)
+    index164 : CARNET D'ERREURS, 5 retours de Sam. Base = index163 (version finale ; ces correctifs avaient d'abord été faits sur index156 = index157).  (1) DÉFILEMENT : dans la lecture d'une erreur
+              longue on ne pouvait pas descendre ; cause = #er-read-in (index128) sans hauteur imposée, .er-rbody grandissait et
+              .er-read2 (overflow:hidden) le coupait → CSS « #er-read-in{flex:1;min-height:0;display:flex;flex-direction:column} ».
+              (2) MISE EN FORME PERDUE (titres en gros, couleurs) : reproduit. Cause principale = erwExec remettait styleWithCSS à
+              false juste après chaque commande ; une taille / couleur choisie SANS texte sélectionné (on règle la taille puis on tape
+              le titre) était appliquée à la frappe en <font> sans taille → taille perdue. Maintenant styleWithCSS reste vrai tant
+              que la fenêtre est ouverte (erwOpen, focus, erwExec) et revient à faux à la fermeture. Cause secondaire = erwRGBA
+              lisait toute couleur dans un canevas : sur Safari avec la protection anti-fingerprinting le pixel est vide ou
+              brouillé, la couleur / le surlignage était jugé transparent et effacé : #hex et rgb() sont maintenant lus directement
+              (le canevas ne sert plus que pour hsl, oklch, noms de couleurs). (3) RECHERCHE : cherche dans le TEXTE des erreurs
+              (avant : HTML brut, « span » trouvait tout ; jamais dans la lecture), sans accents ni majuscules, plusieurs mots =
+              tous requis ; mots surlignés (<mark class="er-hit">) dans la liste (extrait autour du mot) et dans la lecture, qui
+              défile jusqu'au premier ; rien n'est enregistré, le surlignage disparaît avec la recherche (erFold, erTokens, erHits,
+              erMarkHTML, erMarkDom, erPlainOf). (4) MAJUSCULES : début de paragraphe / puce / ligne et après . ! ? + espace (pas
+              après … : ni abréviation ex., cf., etc. ni initiale). Règle dans erwSanitize (erwCapBlocks) = tout ce qui est
+              enregistré, affiché, exporté l'est avec ses majuscules, anciennes erreurs et texte collé compris ; à la frappe
+              erwAutoCap ; flashcards (fcmSave). (5) IMAGES : clic = sélection ; barre (25/50/75/100 %, gauche / centre / droite,
+              texte à côté, monter / descendre, supprimer) + poignée ronde pour tirer la taille (souris ou doigt). Stocké :
+              style="width: NN%" et data-a="c|r|fl|fr" sur l'<img> (erwSanitize ; le PDF les respecte).
     index163 : FILTRES PAR COLLÈGE (demande de Sam : « à la place des actions en lot, des filtres pour trier ce que je vois »).
               La barre « Tout le collège : Fait / Survolé / À faire / À survoler / Sauté / Sauter les hors référence / D'après mes
               tours » disparaît. À sa place, au-dessus de la liste de chaque collège : filtre par statut (avec le nombre d'items,
@@ -3623,6 +3642,35 @@ html.vt-tab::view-transition-new(medisam-tab){animation:vtTabIn .42s cubic-bezie
 .fcm-fld textarea:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 16%,transparent)}
 .fcm-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media (max-width:620px){.fcm-body{flex-direction:column}.fcm-ref{width:100%;border-right:0;border-bottom:1px solid var(--line);max-height:160px}}
+
+/* ===== index157 : carnet d'erreurs — défilement de la lecture, recherche surlignée, images redimensionnables ===== */
+/* (1) la lecture n'avait plus de défilement : #er-read-in (ajouté en index128) n'avait pas de hauteur imposée, donc .er-rbody
+   (overflow:auto) grandissait avec son texte et .er-read2 (overflow:hidden) le coupait. Maintenant #er-read-in remplit la colonne. */
+#er-read-in{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.er-rbody{min-height:0;overscroll-behavior:contain}
+/* (2) mot cherché, surligné dans la liste et dans la lecture (n'existe que tant que la recherche est active) */
+mark.er-hit{background:#FFE066;color:#1C1C1E;border-radius:3px;padding:0 .1em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.er-nrow mark.er-hit{padding:0 .05em}
+/* (3) images : largeur en %, alignement, texte autour */
+.erw-edit img[style*="width"],.er-txt img[style*="width"]{max-height:none;object-fit:fill}
+.erw-edit img[data-a="c"],.er-txt img[data-a="c"]{margin-left:auto;margin-right:auto}
+.erw-edit img[data-a="r"],.er-txt img[data-a="r"]{margin-left:auto;margin-right:0}
+.erw-edit img[data-a="fl"],.er-txt img[data-a="fl"]{float:left;margin:.35em 14px .35em 0}
+.erw-edit img[data-a="fr"],.er-txt img[data-a="fr"]{float:right;margin:.35em 0 .35em 14px}
+.erw-edit::after,.er-txt::after{content:"";display:table;clear:both}
+.erw-edit img{cursor:pointer}
+.erw-edit img.erw-sel{outline:2px solid var(--c,var(--red));outline-offset:2px}
+.erw-body{position:relative}
+.erw-ibar{position:absolute;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:5px;border-radius:12px;background:var(--surface);box-shadow:0 10px 30px -10px rgba(0,0,0,.4),0 0 0 .5px color-mix(in srgb,var(--ink) 16%,transparent)}
+.erw-ibar[hidden],.erw-ihandle[hidden]{display:none}
+.erw-ibar button{appearance:none;border:0;background:none;color:var(--ink2);min-width:34px;height:34px;padding:0 8px;border-radius:8px;cursor:pointer;font:600 0.75rem var(--f-body);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+@media (hover:hover){.erw-ibar button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}}
+.erw-ibar button:active{transform:scale(.94)}
+.erw-ibar button.on{background:color-mix(in srgb,var(--ink) 12%,transparent);color:var(--ink)}
+.erw-ibar button.del{color:var(--red)}
+.erw-ig{display:flex;align-items:center;gap:1px}
+.erw-isep{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.erw-ihandle{position:absolute;z-index:5;width:24px;height:24px;border-radius:50%;background:var(--c,var(--red));border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:nwse-resize;touch-action:none}
 </style>
 
 <!-- §H1 — Écran de connexion. Les id (au-*, auth-*) sont lus par §J27 : ne pas les renommer. -->
@@ -8134,6 +8182,18 @@ function erwRGBA(v){
   v = String(v || '').trim(); if(!v) return null;
   if(erwColMemo.hasOwnProperty(v)) return erwColMemo[v];
   var out = null;
+  /* index157 : #hex et rgb()/rgba() lus directement, SANS canevas. Avant, tout passait par un canevas 1×1 : sur Safari avec la
+     protection contre le « fingerprinting », la relecture du pixel est brouillée ou vide, et la couleur / le surlignage était
+     alors jugé transparent et effacé à l'enregistrement. Le canevas ne sert plus que pour les syntaxes rares (hsl, oklch, noms…). */
+  var mh = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v), mr = /^rgba?\(\s*([\d.]+)(%?)[\s,]+([\d.]+)(%?)[\s,]+([\d.]+)(%?)(?:[\s,\/]+([\d.]+)(%?))?\s*\)$/i.exec(v);
+  if(mh){
+    var hx = mh[1].length === 3 ? mh[1].replace(/./g, '$&$&') : mh[1];
+    out = [parseInt(hx.slice(0, 2), 16), parseInt(hx.slice(2, 4), 16), parseInt(hx.slice(4, 6), 16), 1];
+  } else if(mr){
+    var ch = function(n, pc){ n = parseFloat(n); return pc ? n * 2.55 : n; };
+    out = [ch(mr[1], mr[2]), ch(mr[3], mr[4]), ch(mr[5], mr[6]), mr[7] == null ? 1 : (mr[8] ? parseFloat(mr[7]) / 100 : parseFloat(mr[7]))];
+  }
+  if(out){ if(Object.keys(erwColMemo).length > 400) erwColMemo = {}; erwColMemo[v] = out; return out; }
   try{
     if(!erwCv){ erwCv = document.createElement('canvas'); erwCv.width = erwCv.height = 1; erwCx = erwCv.getContext('2d', { willReadFrequently:true }); }
     var x = erwCx;
@@ -8213,6 +8273,54 @@ function erwRegroup(par, doc){
   });
   return out;
 }
+/* ---------- index157 : MAJUSCULE EN DÉBUT DE PHRASE, PARTOUT ----------
+   Début de paragraphe / de puce / de ligne (retour à la ligne), et après « . », « ! », « ? » suivis d'un espace. Pas après
+   « … », « .. », « : », ni après une abréviation (ex., cf., etc.) ou une initiale (« n. 3 »). La règle est dans erwSanitize :
+   tout ce qui est enregistré, affiché (liste, lecture, flashcards), exporté (PDF, Google Doc) l'est donc avec ses majuscules,
+   même les anciennes erreurs et le texte collé. À la frappe, erwAutoCap met la majuscule tout de suite. */
+var ERW_ABBR = { ex:1, cf:1, vs:1, etc:1, env:1, approx:1, qqch:1, qqn:1, 'càd':1, dr:1, pr:1, mr:1, mme:1, mlle:1, fig:1, tab:1, min:1, max:1, 'réf':1, ref:1, sem:1, ibid:1, id:1, av:1, ap:1, st:1, ste:1, vol:1, no:1, pp:1 };
+function erwCapNew(){ return { start:true, tail:'' }; }
+function erwCapEnds(tail){
+  var t = tail.slice(-1);
+  if(t === '!' || t === '?') return true;
+  if(t !== '.' || tail.slice(-2, -1) === '.') return false;
+  var m = /([^\s.()\[\]«»"“”,;:]+)\.$/.exec(tail);
+  if(!m) return true;
+  var w = m[1].toLowerCase();
+  if(/^\d+$/.test(w)) return true;
+  return !(w.length === 1 || ERW_ABBR[w]);
+}
+function erwCapText(s, st){
+  var out = '';
+  for(var i = 0; i < s.length; i++){
+    var c = s.charAt(i);
+    if(st.start){
+      if(!/[\s\u200b\-\u2013\u2014>\u2192\u2022*\u00ab"\u201c\[]/.test(c)){
+        var u = c.toUpperCase();
+        if(u !== c && u.length === 1) c = u;
+        st.start = false;
+      }
+    } else if(/\s/.test(c) && erwCapEnds(st.tail)) st.start = true;
+    out += c; st.tail = (st.tail + c).slice(-14);
+  }
+  return out;
+}
+function erwCapPlain(t){ return String(t || '').split('\n').map(function(l){ return erwCapText(l, erwCapNew()); }).join('\n'); }
+function erwCapWalk(node, st){
+  Array.prototype.forEach.call(node.childNodes, function(n){
+    if(n.nodeType === 3){ var v = erwCapText(n.nodeValue, st); if(v !== n.nodeValue) n.nodeValue = v; }
+    else if(n.nodeType === 1){
+      if(n.tagName === 'BR'){ st.start = true; st.tail = ''; }
+      else if(n.tagName !== 'IMG') erwCapWalk(n, st);
+    }
+  });
+}
+function erwCapBlocks(root){
+  Array.prototype.forEach.call(root.children, function(b){
+    if(b.tagName === 'UL' || b.tagName === 'OL') Array.prototype.forEach.call(b.querySelectorAll('li'), function(li){ erwCapWalk(li, erwCapNew()); });
+    else erwCapWalk(b, erwCapNew());
+  });
+}
 function erwSanitize(html){
   var allow = { B:1, STRONG:1, U:1, I:1, EM:1, BR:1, P:1, DIV:1, UL:1, OL:1, LI:1, SPAN:1, IMG:1, H1:1, H2:1, H3:1, H4:1, BLOCKQUOTE:1, SUB:1, SUP:1 };
   var d = inertBody(html), doc = d.ownerDocument;
@@ -8239,10 +8347,14 @@ function erwSanitize(html){
         while(n.firstChild) node.insertBefore(n.firstChild, n); node.removeChild(n); return;
       }
       if(tag === 'IMG'){
-        var src = n.getAttribute('src') || '';
+        var src = n.getAttribute('src') || '', ist = n.getAttribute('style') || '', ial = n.getAttribute('data-a') || '';
         Array.prototype.slice.call(n.attributes).forEach(function(at){ n.removeAttribute(at.name); });
         if(!/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+\/=\s]+$/i.test(src)){ node.removeChild(n); return; }
         n.setAttribute('src', src.replace(/\s+/g, ''));
+        /* index157 : seuls restent la largeur (en %) et l'alignement (l, c, r, fl = texte à droite, fr = texte à gauche) */
+        var iw = /(?:^|;)\s*width\s*:\s*([\d.]+)%/i.exec(ist);
+        if(iw){ var wv = Math.round(Math.max(5, Math.min(100, parseFloat(iw[1]))) * 10) / 10; if(isFinite(wv)) n.setAttribute('style', 'width: ' + wv + '%'); }
+        if(/^(c|r|fl|fr)$/.test(ial)) n.setAttribute('data-a', ial);
         return;
       }
       var cls = n.getAttribute('class') || '', sty = tag === 'SPAN' ? erwStyleOf(n) : '';
@@ -8262,6 +8374,7 @@ function erwSanitize(html){
   });
   /* lignes vides en fin de texte : retirées */
   while(d.lastChild && d.lastChild.tagName === 'P' && !d.lastChild.textContent.replace(/[\s​]+/g, '') && !d.lastChild.querySelector('img')) d.removeChild(d.lastChild);
+  erwCapBlocks(d);   /* index157 : majuscules en début de phrase */
   return d.innerHTML;
 }
 var ICON_ERR_S = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="scale(.8)" stroke-width="2.1"><path d="M4 2.5h8a1.5 1.5 0 0 1 1.5 1.5v4"/><path d="M4 2.5v15h4.5"/><path d="M6.8 6.5h4M6.8 9.5h2"/><path d="M17 12.2a3.7 3.7 0 1 0-1 3"/><path d="M17 9.5v2.7h-2.7"/></g></svg>';
@@ -8339,12 +8452,13 @@ function erwB(attrs, inner, tip){ return '<button type="button" ' + attrs + ' ar
   sc.addEventListener('click', erwToolClick);
   sc.querySelector('#erw-x').addEventListener('click', function(){ erwClose(); });
   sc.querySelector('#erw-micstop').addEventListener('click', function(){ erwMicStop(); erwRestoreSel(); });
+  ed.addEventListener('input', erwAutoCap);   /* index157 : majuscule à la frappe, avant l'enregistrement */
   ed.addEventListener('input', erwChanged);
   ed.addEventListener('keydown', erwKeyDown);
   ed.addEventListener('paste', erwPaste);
   ed.addEventListener('drop', erwDrop);
   ed.addEventListener('dragover', function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === 'Files'; })) e.preventDefault(); });
-  ed.addEventListener('focus', erwEnsureBlock);
+  ed.addEventListener('focus', function(){ try{ document.execCommand('styleWithCSS', false, true); }catch(e){} erwEnsureBlock(); });
   /* clic dans la marge sous le texte : place le curseur à la fin */
   sc.querySelector('#erw-body').addEventListener('mousedown', function(e){ if(e.target.id === 'erw-body'){ e.preventDefault(); ed.focus({ preventScroll:true }); erwCaretEnd(); } });
   sc.querySelector('#erw-hl-custom').addEventListener('input', function(e){ erwExec('hiliteColor', e.target.value, true); erwBars(); });
@@ -8365,6 +8479,27 @@ function erwB(attrs, inner, tip){ return '<button type="button" ' + attrs + ' ar
   win.addEventListener('transitionend', function(e){ if(e.target === win && sc.classList.contains('on')) win.classList.add('settled'); });
 })();
 function erwEd(){ return $('erw-edit'); }
+/* index157 : état « début de phrase ? » à une position du texte (null si hors d'un paragraphe) */
+function erwCapStateAt(node, off){
+  var ed = erwEd(); if(!node || !(node === ed || ed.contains(node))) return null;
+  var blk = node.nodeType === 3 ? node.parentNode : node;
+  while(blk && blk !== ed && !/^(P|LI)$/.test(blk.tagName)) blk = blk.parentNode;
+  if(!blk || blk === ed) return null;
+  var r = document.createRange(); r.setStart(blk, 0); r.setEnd(node, off);
+  var st = erwCapNew(); erwCapText(r.toString(), st); return st;
+}
+/* frappe d'une lettre minuscule en début de phrase : remplacée par sa majuscule (reste annulable avec ⌘Z) */
+function erwAutoCap(e){
+  if(e.inputType !== 'insertText' || e.isComposing) return;
+  var c = e.data; if(!c || c.length !== 1) return;
+  var u = c.toUpperCase(); if(u === c || u.length !== 1) return;
+  var s = window.getSelection(); if(!s.rangeCount || !s.isCollapsed) return;
+  var node = s.anchorNode, off = s.anchorOffset; if(!node || node.nodeType !== 3 || off < 1 || node.nodeValue.charAt(off - 1) !== c) return;
+  var st = erwCapStateAt(node, off - 1); if(!st || !st.start) return;
+  var rr = document.createRange(); rr.setStart(node, off - 1); rr.setEnd(node, off);
+  s.removeAllRanges(); s.addRange(rr);
+  try{ document.execCommand('insertText', false, u); }catch(err){}
+}
 function erwFitVV(){
   var sc = $('erw-scrim'); if(!sc || !erwKey || !window.visualViewport) return;
   sc.style.setProperty('--erw-vh', Math.round(window.visualViewport.height) + 'px');
@@ -8418,15 +8553,22 @@ function erwRestoreSel(){
   var ed = erwEd(); if(!ed) return;
   if(document.activeElement !== ed){ try{ ed.focus({ preventScroll:true }); }catch(e){ ed.focus(); } }
   var s = window.getSelection();
+  /* index157 : si la sélection est déjà dans l'éditeur, on n'y touche PAS : la remettre (removeAllRanges + addRange) efface le
+     « style en attente » du navigateur (taille / couleur choisies sans texte sélectionné, avant de taper), d'où une taille
+     perdue dès qu'on enchaînait deux réglages. */
+  if(s.rangeCount && ed.contains(s.anchorNode) && ed.contains(s.focusNode)) return;
   if(erwRange && ed.contains(erwRange.startContainer) && ed.contains(erwRange.endContainer)){ s.removeAllRanges(); s.addRange(erwRange); }
-  else if(!(s.rangeCount && ed.contains(s.anchorNode))) erwCaretEnd();
+  else erwCaretEnd();
 }
 /* Commandes de mise en forme. css = true pour couleur / surlignage / taille : <span style> au lieu de <font> (voir (1)) */
+/* index157 : styleWithCSS RESTE ACTIF tant que la fenêtre est ouverte (erwOpen). Avant, il était remis à « false » juste après
+   chaque commande : quand on choisissait une taille ou une couleur SANS texte sélectionné (le cas d'un titre : on règle la
+   taille puis on tape), le navigateur appliquait le style au moment de la frappe, avec styleWithCSS désormais à false, et
+   écrivait un <font> sans taille : la taille disparaissait (la couleur passait par la conversion <font>). */
 function erwExec(cmd, val, css){
   erwRestoreSel();
-  try{ document.execCommand('styleWithCSS', false, !!css); }catch(e){}
+  try{ document.execCommand('styleWithCSS', false, true); }catch(e){}
   try{ document.execCommand(cmd, false, val == null ? null : val); }catch(e){}
-  try{ document.execCommand('styleWithCSS', false, false); }catch(e){}
   var s = window.getSelection(); if(s.rangeCount && erwEd().contains(s.anchorNode)) erwRange = s.getRangeAt(0).cloneRange();
   erwChanged();
 }
@@ -8551,6 +8693,10 @@ function erwRangeHere(){
 /* insère du texte au curseur ; asText = collage (plusieurs lignes → plusieurs paragraphes) */
 function erwInsertText(t, asText){
   var ed = erwEd(); erwRestoreSel();
+  if(asText){   /* index157 : texte collé = majuscules en début de phrase selon l'endroit où il tombe */
+    var rg = erwRange, st0 = rg ? erwCapStateAt(rg.startContainer, rg.startOffset) : null;
+    t = t.split('\n').map(function(l, i){ return erwCapText(l, i ? erwCapNew() : (st0 || { start:false, tail:'' })); }).join('\n');
+  }
   var ok = false;
   if(document.activeElement === ed){
     try{
@@ -8625,6 +8771,93 @@ function erwInsertImage(dataURL){
   try{ img.scrollIntoView({ block:'nearest' }); }catch(e){}
   if(!reducedFx() && img.animate) img.animate([{ opacity:0, transform:'scale(.96)' }, { opacity:1, transform:'none' }], { duration:260, easing:'cubic-bezier(.22,1,.36,1)' });
   erwChanged();
+}
+/* ---------- index157 : TAILLE ET POSITION DES IMAGES ----------
+   Un clic sur une image la sélectionne : barre d'outils (largeur 25 / 50 / 75 / 100 %, alignement gauche / centre / droite,
+   texte à côté, monter / descendre, supprimer) + poignée ronde pour tirer la taille à la main (souris ou doigt).
+   Enregistré dans l'image : style="width: NN%" et data-a="c|r|fl|fr" (voir erwSanitize ; absent = à gauche, taille d'origine). */
+var erwImgSel = null, erwImgDrag = null;
+(function(){
+  var body = $('erw-body'), ed = erwEd();
+  function ic(p){ return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+  function b(a, inner, tip, cls){ return '<button type="button" data-ia="' + a + '"' + (cls ? ' class="' + cls + '"' : '') + ' aria-label="' + tip + '" data-tip="' + tip + '">' + inner + '</button>'; }
+  var bar = document.createElement('div'); bar.id = 'erw-ibar'; bar.className = 'erw-ibar'; bar.hidden = true; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Image');
+  bar.innerHTML =
+    '<div class="erw-ig">' + b('w25', '25 %', 'Petite (25 %)') + b('w50', '50 %', 'Moyenne (50 %)') + b('w75', '75 %', 'Grande (75 %)') + b('w100', '100 %', 'Pleine largeur') + '</div><span class="erw-isep"></span>' +
+    '<div class="erw-ig">' + b('al', ic('<path d="M2 3h12M2 13h12M2 8h7"/>'), 'Aligner à gauche') + b('ac', ic('<path d="M2 3h12M2 13h12M4.5 8h7"/>'), 'Centrer') + b('ar', ic('<path d="M2 3h12M2 13h12M7 8h7"/>'), 'Aligner à droite') + '</div><span class="erw-isep"></span>' +
+    '<div class="erw-ig">' + b('fl', ic('<rect x="1.8" y="3" width="5" height="5" rx="1"/><path d="M9.5 4h4.7M9.5 7h4.7M1.8 11h12.4M1.8 14h8"/>'), 'Image à gauche, texte à droite') + b('fr', ic('<rect x="9.2" y="3" width="5" height="5" rx="1"/><path d="M1.8 4h4.7M1.8 7h4.7M1.8 11h12.4M1.8 14h8"/>'), 'Image à droite, texte à gauche') + '</div><span class="erw-isep"></span>' +
+    '<div class="erw-ig">' + b('up', ic('<path d="M8 13V3M4 7l4-4 4 4"/>'), 'Monter l’image') + b('dn', ic('<path d="M8 3v10M4 9l4 4 4-4"/>'), 'Descendre l’image') + b('del', ic('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>'), 'Supprimer l’image', 'del') + '</div>';
+  var h = document.createElement('div'); h.id = 'erw-ihandle'; h.className = 'erw-ihandle'; h.hidden = true; h.setAttribute('aria-label', 'Tirer pour changer la taille'); h.title = 'Tirer pour changer la taille';
+  body.appendChild(bar); body.appendChild(h);
+  ['mousedown', 'pointerdown'].forEach(function(t){ bar.addEventListener(t, function(e){ if(e.target.closest('button')) e.preventDefault(); }); });
+  bar.addEventListener('click', function(e){ var x = e.target.closest('[data-ia]'); if(!x) return; e.preventDefault(); e.stopPropagation(); erwImgAct(x.dataset.ia); });
+  ed.addEventListener('click', function(e){ erwImgSelect(e.target && e.target.tagName === 'IMG' ? e.target : null); });
+  ed.addEventListener('keydown', function(){ if(erwImgSel) erwImgSelect(null); });
+  ed.addEventListener('input', function(){ if(erwImgSel) erwImgPos(); });
+  body.addEventListener('scroll', function(){ if(erwImgSel) erwImgPos(); }, { passive:true });
+  window.addEventListener('resize', function(){ if(erwImgSel) erwImgPos(); });
+  /* tirer la poignée */
+  h.addEventListener('pointerdown', function(e){
+    if(!erwImgSel) return; e.preventDefault(); e.stopPropagation();
+    try{ h.setPointerCapture(e.pointerId); }catch(err){}
+    var cs = getComputedStyle(ed);
+    erwImgDrag = { im:erwImgSel, a:erwImgSel.getAttribute('data-a') || 'l', w:ed.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) };
+  });
+  h.addEventListener('pointermove', function(e){
+    var d = erwImgDrag; if(!d) return;
+    var r = d.im.getBoundingClientRect(), w;
+    if(d.a === 'r' || d.a === 'fr') w = r.right - e.clientX;
+    else if(d.a === 'c') w = 2 * Math.abs(e.clientX - (r.left + r.width / 2));
+    else w = e.clientX - r.left;
+    d.im.style.width = Math.max(8, Math.min(100, Math.round(w / d.w * 1000) / 10)) + '%';
+    erwImgPos();
+  });
+  function endDrag(e){ if(!erwImgDrag) return; erwImgDrag = null; try{ h.releasePointerCapture(e.pointerId); }catch(err){} erwChanged(); erwImgPos(); }
+  h.addEventListener('pointerup', endDrag); h.addEventListener('pointercancel', endDrag);
+})();
+function erwImgSelect(im){
+  if(erwImgSel && erwImgSel !== im) erwImgSel.classList.remove('erw-sel');
+  erwImgSel = im && erwEd().contains(im) ? im : null;
+  var bar = $('erw-ibar'), h = $('erw-ihandle'); if(!bar) return;
+  if(!erwImgSel){ bar.hidden = true; h.hidden = true; return; }
+  erwImgSel.classList.add('erw-sel'); bar.hidden = false; h.hidden = false;
+  erwImgPos();
+}
+function erwImgPos(){
+  var im = erwImgSel, body = $('erw-body'), bar = $('erw-ibar'), h = $('erw-ihandle'); if(!im || !bar) return;
+  if(!erwEd().contains(im)){ erwImgSelect(null); return; }
+  var br = body.getBoundingClientRect(), ir = im.getBoundingClientRect(), sc = body.scrollTop;
+  var top = ir.top - br.top + sc, left = ir.left - br.left + body.scrollLeft, a = im.getAttribute('data-a') || 'l';
+  var bh = bar.offsetHeight || 40, bt = top - bh - 8;
+  if(bt < sc + 6){ bt = Math.min(Math.max(top + 8, sc + 6), top + ir.height - bh - 6); if(bt < top) bt = top + 4; }
+  bar.style.top = bt + 'px';
+  bar.style.left = Math.max(8, Math.min(left, body.clientWidth - bar.offsetWidth - 8)) + 'px';
+  h.style.top = (top + ir.height - 12) + 'px';
+  h.style.left = ((a === 'r' || a === 'fr') ? left - 12 : left + ir.width - 12) + 'px';
+  var cur = im.style.width ? Math.round(parseFloat(im.style.width)) : 0;
+  Array.prototype.forEach.call(bar.querySelectorAll('[data-ia^="w"]'), function(x){ x.classList.toggle('on', +x.dataset.ia.slice(1) === cur); });
+  ['al', 'ac', 'ar', 'fl', 'fr'].forEach(function(k){ var x = bar.querySelector('[data-ia="' + k + '"]'), v = k === 'al' ? 'l' : k === 'ac' ? 'c' : k === 'ar' ? 'r' : k; if(x) x.classList.toggle('on', v === a); });
+}
+function erwImgAct(a){
+  var im = erwImgSel, ed = erwEd(); if(!im || !ed.contains(im)) return;
+  if(/^w\d+$/.test(a)) im.style.width = a.slice(1) + '%';
+  else if(a === 'al' || a === 'ac' || a === 'ar'){ if(a === 'al') im.removeAttribute('data-a'); else im.setAttribute('data-a', a === 'ac' ? 'c' : 'r'); }
+  else if(a === 'fl' || a === 'fr'){ im.setAttribute('data-a', a); if(!im.style.width || parseFloat(im.style.width) > 60) im.style.width = '40%'; }
+  else if(a === 'up' || a === 'dn'){
+    var blk = im; while(blk.parentNode && blk.parentNode !== ed) blk = blk.parentNode;
+    if(blk.parentNode === ed){
+      if(a === 'up'){ var pv = blk.previousElementSibling; if(pv) ed.insertBefore(blk, pv); }
+      else { var nx = blk.nextElementSibling; if(nx) ed.insertBefore(blk, nx.nextSibling); }
+    }
+    try{ im.scrollIntoView({ block:'nearest' }); }catch(e){}
+  }
+  else if(a === 'del'){
+    var p = im.parentNode; p.removeChild(im);
+    if(p !== ed && p.tagName === 'P' && !p.textContent.replace(/[\s​]+/g, '') && !p.querySelector('img,br')) ed.removeChild(p);
+    if(!ed.firstElementChild) ed.innerHTML = '<p><br></p>';
+    erwImgSelect(null); erwChanged(); return;
+  }
+  erwChanged(); erwImgPos();
 }
 /* ---------- Dictée vocale (Web Speech API) ---------- */
 var erwSR = null, erwMicT0 = 0, erwMicFails = 0, erwMicGot = false;
@@ -8725,6 +8958,8 @@ function erwOpen(key, fromPanel){
   $('erw-sub').textContent = col ? col.name.split(' – ')[0] : '';
   $('erw-saved').textContent = ''; $('erw-saved').className = 'erw-saved';
   try{ document.execCommand('defaultParagraphSeparator', false, 'p'); }catch(e){}
+  try{ document.execCommand('styleWithCSS', false, true); }catch(e){}   /* index157 : voir erwExec */
+  erwImgSelect(null);
   var ed = erwEd(); ed.innerHTML = erwSanitize(errOf(key)) || '<p><br></p>';
   erwEmptyUI();
   document.documentElement.classList.add('erw-lock');
@@ -8767,8 +9002,9 @@ function erwPush(now){
 /* fermer = toujours enregistrer (Terminé, ×, Échap, clic à côté). L'argument est ignoré (compatibilité). */
 function erwClose(){
   if(!erwKey) return;
-  erwMicStop(); erwPopClose(true);
+  erwMicStop(); erwPopClose(true); erwImgSelect(null);
   erwCommit(true);
+  try{ document.execCommand('styleWithCSS', false, false); }catch(e){}
   var sc = $('erw-scrim');
   sc.classList.remove('on'); $('erw-win').classList.remove('settled');
   document.documentElement.classList.remove('erw-lock');
@@ -15048,7 +15284,7 @@ function erShell(){
     '<button type="button" class="er-ib" data-er="x" aria-label="Fermer">×</button></div>'+
     '<div class="er-body2">'+
       '<div class="er-nav2">'+
-        '<div class="er-nsearch"><input type="search" class="er-q" id="er-q" placeholder="Chercher dans mes erreurs" aria-label="Chercher dans mes erreurs" autocomplete="off" value="'+esc(erQ)+'"></div>'+
+        '<div class="er-nsearch"><input type="search" class="er-q" id="er-q" placeholder="Chercher un mot dans mes erreurs" aria-label="Chercher un mot dans mes erreurs" autocomplete="off" value="'+esc(erQ)+'"></div>'+
         '<div class="er-nchips"><div class="er-chips" id="er-chips"></div></div>'+
         '<div class="er-nlist" id="er-list"></div>'+
       '</div>'+
@@ -15059,12 +15295,67 @@ function erShell(){
     '</div></div>';
   erList();
 }
+/* index157 : RECHERCHE DANS LE TEXTE DES ERREURS, mots surlignés. Avant, on cherchait dans le HTML brut (balises et images en
+   base64 comprises : « span » ou « style » trouvaient tout) et jamais dans la lecture. Maintenant : texte seul de chaque erreur
+   (+ numéro et titre de l'item), sans tenir compte des accents ni des majuscules ; plusieurs mots = tous doivent y être.
+   Les mots trouvés sont surlignés dans la liste (extrait autour du mot) et dans la lecture (qui défile jusqu'au premier) ;
+   les <mark> n'existent que dans l'affichage : effacer la recherche les fait disparaître, rien n'est enregistré. */
+function erFold(s){
+  s = String(s || ''); var f = '', map = [];
+  for(var i = 0; i < s.length; i++){
+    var d = s.charAt(i).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    for(var j = 0; j < d.length; j++){ f += d.charAt(j); map.push(i); }
+  }
+  return { f:f, map:map };
+}
+function erTokens(q){
+  var seen = {}, out = [];
+  String(q || '').split(/\s+/).forEach(function(w){ var f = erFold(w).f; if(f && !seen[f]){ seen[f] = 1; out.push(f); } });
+  return out;
+}
+/* plages [début, fin[ (indices du texte d'origine) des mots cherchés, fusionnées */
+function erHits(text, toks){
+  var F = erFold(text), rs = [];
+  toks.forEach(function(t){ var i = F.f.indexOf(t); while(i > -1){ rs.push([F.map[i], F.map[i + t.length - 1] + 1]); i = F.f.indexOf(t, i + t.length); } });
+  rs.sort(function(a, b){ return a[0] - b[0]; });
+  var out = [];
+  rs.forEach(function(r){ var l = out[out.length - 1]; if(l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else out.push([r[0], r[1]]); });
+  return out;
+}
+function erMarkHTML(text, toks){
+  var rs = toks.length ? erHits(text, toks) : [], h = '', p = 0;
+  rs.forEach(function(r){ h += esc(text.slice(p, r[0])) + '<mark class="er-hit">' + esc(text.slice(r[0], r[1])) + '</mark>'; p = r[1]; });
+  return h + esc(text.slice(p));
+}
+function erMarkDom(root, toks){
+  if(!root || !toks.length) return;
+  var nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+  while((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(function(t){
+    var v = t.nodeValue, rs = erHits(v, toks); if(!rs.length) return;
+    var frag = document.createDocumentFragment(), p = 0;
+    rs.forEach(function(r){
+      if(r[0] > p) frag.appendChild(document.createTextNode(v.slice(p, r[0])));
+      var m = document.createElement('mark'); m.className = 'er-hit'; m.textContent = v.slice(r[0], r[1]); frag.appendChild(m); p = r[1];
+    });
+    if(p < v.length) frag.appendChild(document.createTextNode(v.slice(p)));
+    t.parentNode.replaceChild(frag, t);
+  });
+}
+/* texte seul d'une erreur, majuscules comprises, mémorisé tant que le HTML ne change pas (la recherche tourne à chaque frappe) */
+var erPC = {};
+function erPlainOf(k){
+  var v = errOf(k), c = erPC[k];
+  if(!c || c.h !== v) c = erPC[k] = { h:v, t:erwCapPlain(errPlain(String(v).replace(/<img\b[^>]*>/gi, ''))) };
+  return c.t;
+}
 function erFiltered(){
-  var q = norm(erQ.trim());
+  var toks = erTokens(erQ);
   return erKeys().filter(function(k){
     if(erCol !== 'all' && collegeOfKey(k).id !== erCol) return false;
-    if(!q) return true;
-    return norm(state.notes['e:' + k] + ' ' + ITEM_BY_KEY[k][1] + ' ' + ITEM_BY_KEY[k][0]).indexOf(q) > -1;
+    if(!toks.length) return true;
+    var hay = erFold(ITEM_BY_KEY[k][0] + ' ' + ITEM_BY_KEY[k][1] + ' ' + erPlainOf(k)).f;
+    return toks.every(function(t){ return hay.indexOf(t) > -1; });
   });
 }
 function erList(anim){
@@ -15088,8 +15379,13 @@ function erList(anim){
   erRead(erSel);
 }
 function erRow(k){
-  var it = ITEM_BY_KEY[k];
-  return '<button type="button" class="er-nrow" data-k="'+esc(k)+'" aria-pressed="'+(k === erSel)+'"><b>'+it[0]+' — '+esc(it[1])+'</b><span>'+esc(errPreview(errOf(k)).slice(0, 90))+'</span></button>';
+  var it = ITEM_BY_KEY[k], toks = erTokens(erQ), first = erwCapText(errPreview(errOf(k)), erwCapNew()), snip = first.slice(0, 90);
+  if(toks.length && !erHits(first.slice(0, 90), toks).length){
+    /* le mot n'est pas dans la première ligne : extrait du texte autour de la première occurrence */
+    var pl = erPlainOf(k), hs = erHits(pl, toks);
+    if(hs.length){ var a = Math.max(0, hs[0][0] - 12); snip = (a > 0 ? '… ' : '') + pl.slice(a, a + 100).replace(/\s*\n\s*/g, ' · '); }
+  }
+  return '<button type="button" class="er-nrow" data-k="'+esc(k)+'" aria-pressed="'+(k === erSel)+'"><b>'+erMarkHTML(it[0] + ' — ' + it[1], toks)+'</b><span>'+erMarkHTML(snip, toks)+'</span></button>';
 }
 function erRead(k){
   var host = $('er-read-in'); if(!host) return;
@@ -15097,10 +15393,10 @@ function erRead(k){
     host.innerHTML = '<div class="er-rempty"><b>Aucune erreur sélectionnée</b><span>Choisis une ligne dans la liste pour la relire.</span></div>';
     return;
   }
-  var it = ITEM_BY_KEY[k], col = collegeOfKey(k), txt = erwSanitize(errOf(k)), t = toursOf(k), last = t.length ? t[t.length - 1] : null;   /* index153 : HTML nettoyé à l'affichage aussi */
+  var it = ITEM_BY_KEY[k], col = collegeOfKey(k), txt = erwSanitize(errOf(k)), t = toursOf(k), last = t.length ? t[t.length - 1] : null, toks = erTokens(erQ);   /* index153 : HTML nettoyé à l'affichage aussi */
   var meta = last ? 'Dernier tour ' + agoLabel(lastDate(k)).replace(/^dernier tour\s*/i, '') + ' · ' + (STAT[last.s] || '') : 'Pas encore révisé';
   host.innerHTML =
-    '<div class="er-rhead"><div class="er-rtag" data-h="'+col.hue+'">● '+esc(col.name.split(' – ')[0])+'</div><h3>'+it[0]+' — '+esc(it[1])+'</h3><span class="er-meta">'+esc(meta)+'</span></div>'+
+    '<div class="er-rhead"><div class="er-rtag" data-h="'+col.hue+'">● '+esc(col.name.split(' – ')[0])+'</div><h3>'+erMarkHTML(it[0] + ' — ' + it[1], toks)+'</h3><span class="er-meta">'+esc(meta)+'</span></div>'+
     '<div class="er-rbody"><div class="er-txt">'+txt+'</div>'+erObjHTML(k, txt)+'</div>'+
     '<div class="er-rfoot"><span class="er-acts">'+
       '<button type="button" data-er="flash" data-k="'+esc(k)+'">Créer une flashcard</button>'+
@@ -15108,6 +15404,12 @@ function erRead(k){
       '<button type="button" data-er="go" data-k="'+esc(k)+'">Ouvrir l’item</button>'+
       '<button type="button" data-er="del" data-k="'+esc(k)+'" class="ok">Résolu</button>'+
     '</span></div>';
+  /* index157 : mots cherchés surlignés dans le texte, la lecture défile jusqu'au premier */
+  if(toks.length){
+    erMarkDom(host.querySelector('.er-txt'), toks);
+    var m1 = host.querySelector('.er-rbody mark.er-hit'), rb = host.querySelector('.er-rbody');
+    if(m1 && rb) rb.scrollTop = Math.max(0, m1.getBoundingClientRect().top - rb.getBoundingClientRect().top + rb.scrollTop - rb.clientHeight / 3);
+  }
 }
 function erShow(on, col){
   var p = $('er-panel'), sc = $('er-scrim');
@@ -15269,7 +15571,7 @@ function pdfBlocks(html, accent){
       if(n.tagName === 'BR'){ blk.runs.push({ br:1 }); return; }
       if(n.tagName === 'IMG'){
         if(blk.runs.some(function(r){ return r.t && r.t.trim(); })) sink.push(blk);
-        sink.push({ img:n.getAttribute('src') }); blk = { runs:[], bullet:blk.bullet ? ' ' : '', cont:1 }; return;
+        var pwm = /width\s*:\s*([\d.]+)%/i.exec(n.getAttribute('style') || ''); sink.push({ img:n.getAttribute('src'), pw:pwm ? parseFloat(pwm[1]) : 0, al:n.getAttribute('data-a') || 'l' }); blk = { runs:[], bullet:blk.bullet ? ' ' : '', cont:1 }; return;
       }
       blk = flow(n, stOf(n, st), blk, sink) || blk;
     });
@@ -15359,14 +15661,16 @@ function pdfLayout(sections, imgs, meta){
       y += lh;
     });
   }
-  function image(src){
+  function image(src, bl){
     var im = imgs[src]; if(!im) return;
-    var w = im.w * 0.6, h = im.h * 0.6, k = Math.min(1, CW / w, 330 / h);
-    w *= k; h *= k;
+    var w, h;
+    if(bl && bl.pw){ w = CW * bl.pw / 100; h = w * im.h / im.w; if(h > 440){ w *= 440 / h; h = 440; } }   /* index157 : largeur choisie dans l'éditeur */
+    else { w = im.w * 0.6; h = im.h * 0.6; var k = Math.min(1, CW / w, 330 / h); w *= k; h *= k; }
     if(y + h + 8 > BOT && y > PDF_MT + 1) newPage();
     if(h > BOT - PDF_MT){ var k2 = (BOT - PDF_MT) / h; w *= k2; h *= k2; }
     y += 4;
-    ops.push('q ' + pdfNum(w) + ' 0 0 ' + pdfNum(h) + ' ' + pdfNum(PDF_ML) + ' ' + pdfNum(Y(y + h)) + ' cm /' + im.id + ' Do Q');
+    var ix = PDF_ML + (bl && bl.al === 'c' ? (CW - w) / 2 : bl && (bl.al === 'r' || bl.al === 'fr') ? CW - w : 0);
+    ops.push('q ' + pdfNum(w) + ' 0 0 ' + pdfNum(h) + ' ' + pdfNum(ix) + ' ' + pdfNum(Y(y + h)) + ' cm /' + im.id + ' Do Q');
     y += h + 6;
   }
   newPage();
@@ -15392,7 +15696,7 @@ function pdfLayout(sections, imgs, meta){
       /* titre de l'item (coupé sur plusieurs lignes si besoin) */
       para({ runs:[{ t:it.title, st:{ b:1, col:PDF_INK, sz:1 } }], bullet:'' }, 11.5);
       y += 3;
-      it.blocks.forEach(function(b){ if(b.img) image(b.img); else para(b, 10.5); });
+      it.blocks.forEach(function(b){ if(b.img) image(b.img, b); else para(b, 10.5); });
     });
   });
   /* pied de page : numéros */
@@ -15581,7 +15885,7 @@ function fcmClose(){
 }
 function fcmTextToHTML(s){ return esc(String(s || '').trim()).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>'); }
 function fcmSave(){
-  var front = $('fcm-front').value.trim(), back = $('fcm-back').value.trim();
+  var front = erwCapPlain($('fcm-front').value.trim()), back = erwCapPlain($('fcm-back').value.trim());   /* index157 : majuscules en début de phrase */
   if(!front || !back){ toast('Remplis le recto et le verso avant de créer la carte.'); return; }
   var id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   state.flash[id] = { k:fcmKey, front:front.slice(0, 300), back:'<p>'+fcmTextToHTML(back)+'</p>', ts:Date.now() };
